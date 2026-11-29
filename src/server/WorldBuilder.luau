@@ -1,0 +1,188 @@
+-- WorldBuilder: builds the grey-box lab when the server starts.
+-- Everything is plain parts so you can open the place in Studio, see the layout,
+-- and later replace each piece with a real model in the same spot.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local WorldBuilder = {}
+
+local LAB_WHITE = Color3.fromRGB(235, 238, 242)
+local LAB_GREY = Color3.fromRGB(170, 175, 185)
+local METAL = Color3.fromRGB(120, 125, 135)
+local NEON_PINK = Color3.fromRGB(255, 80, 190)
+local NEON_GREEN = Color3.fromRGB(90, 255, 120)
+local NEON_BLUE = Color3.fromRGB(80, 180, 255)
+
+local function part(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = true
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+local function cylinder(parent: Instance, name: string, height: number, diameter: number, position: Vector3, color: Color3, material: Enum.Material?): Part
+	-- Cylinders run along X in Roblox, so rotate them upright
+	return part(parent, name, Vector3.new(height, diameter, diameter), CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)), color, material, Enum.PartType.Cylinder)
+end
+
+local function sign(parent: Instance, name: string, text: string, cframe: CFrame, size: Vector3, textColor: Color3): (Part, TextLabel)
+	local board = part(parent, name, size, cframe, Color3.fromRGB(35, 38, 48))
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- Back face points +Z, toward the spawn
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = textColor
+	label.Text = text
+	label.Parent = gui
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0.04, 0)
+	padding.PaddingRight = UDim.new(0.04, 0)
+	padding.PaddingTop = UDim.new(0.06, 0)
+	padding.PaddingBottom = UDim.new(0.06, 0)
+	padding.Parent = label
+	return board, label
+end
+
+local function prompt(parent: Instance, actionText: string, objectText: string): ProximityPrompt
+	local p = Instance.new("ProximityPrompt")
+	p.ActionText = actionText
+	p.ObjectText = objectText
+	p.HoldDuration = 0
+	p.MaxActivationDistance = 12
+	p.RequiresLineOfSight = false
+	p.Parent = parent
+	return p
+end
+
+-- Returns a table of the important pieces other scripts need.
+function WorldBuilder.Build()
+	local old = workspace:FindFirstChild("CreatureLab")
+	if old then
+		old:Destroy()
+	end
+
+	local lab = Instance.new("Folder")
+	lab.Name = "CreatureLab"
+	lab.Parent = workspace
+
+	-- Floor + walls (room is 80 x 80, front side open toward the spawn)
+	part(lab, "Floor", Vector3.new(80, 1, 80), CFrame.new(0, -0.5, 0), LAB_WHITE)
+	for x = -35, 35, 10 do
+		part(lab, "FloorStripe", Vector3.new(0.3, 0.05, 80), CFrame.new(x + 5, 0.01, 0), LAB_GREY)
+	end
+	part(lab, "BackWall", Vector3.new(80, 14, 1), CFrame.new(0, 7, -40), LAB_WHITE)
+	part(lab, "LeftWall", Vector3.new(1, 14, 80), CFrame.new(-40, 7, 0), LAB_WHITE)
+	part(lab, "RightWall", Vector3.new(1, 14, 80), CFrame.new(40, 7, 0), LAB_WHITE)
+	part(lab, "NeonTrim", Vector3.new(80, 0.4, 0.2), CFrame.new(0, 10, -39.4), NEON_PINK, Enum.Material.Neon)
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = CFrame.new(0, -0.45, 28)
+	spawn.Anchored = true
+	spawn.Color = NEON_BLUE
+	spawn.Material = Enum.Material.Neon
+	spawn.Transparency = 0.4
+	spawn.Duration = 0
+	spawn.Parent = lab
+
+	sign(lab, "TitleSign", "CREATURE LAB", CFrame.new(0, 11.5, -39.3), Vector3.new(30, 4, 0.4), Color3.fromRGB(120, 255, 160))
+
+	-------------------------------------------------------------------------
+	-- Station 1: Experiment bench (DNA Splicer)
+	-------------------------------------------------------------------------
+	local bench = Instance.new("Model")
+	bench.Name = "ExperimentBench"
+	bench.Parent = lab
+	local benchTop = part(bench, "Top", Vector3.new(10, 1, 5), CFrame.new(-14, 3, -6), METAL, Enum.Material.DiamondPlate)
+	part(bench, "Base", Vector3.new(9, 2.5, 4), CFrame.new(-14, 1.25, -6), LAB_GREY)
+	-- glowing helix decoration
+	for i = 0, 7 do
+		local angle = i * math.rad(45)
+		local y = 4 + i * 0.5
+		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 0.9
+		part(bench, "HelixA", Vector3.new(0.5, 0.5, 0.5), CFrame.new(Vector3.new(-14, y, -6) + offset), NEON_GREEN, Enum.Material.Neon, Enum.PartType.Ball)
+		part(bench, "HelixB", Vector3.new(0.5, 0.5, 0.5), CFrame.new(Vector3.new(-14, y, -6) - offset), NEON_PINK, Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	for _, x in ipairs({ -17, -11 }) do
+		local beaker = cylinder(bench, "Beaker", 1.6, 1, Vector3.new(x, 4.3, -5.5), NEON_BLUE, Enum.Material.Glass)
+		beaker.Transparency = 0.3
+	end
+	sign(bench, "BenchSign", "DNA SPLICER", CFrame.new(-14, 9, -8.4), Vector3.new(9, 2, 0.3), NEON_GREEN)
+	local experimentPrompt = prompt(benchTop, "Start Experiment", "DNA Splicer")
+
+	-------------------------------------------------------------------------
+	-- Station 2: Spark Starter (reveal machine)
+	-------------------------------------------------------------------------
+	local spark = Instance.new("Model")
+	spark.Name = "SparkStarter"
+	spark.Parent = lab
+	cylinder(spark, "Base", 1, 7, Vector3.new(14, 0.5, -8), METAL, Enum.Material.DiamondPlate)
+	cylinder(spark, "Column", 7, 1.6, Vector3.new(14, 4.5, -8), LAB_GREY, Enum.Material.Metal)
+	for i = 1, 4 do
+		cylinder(spark, "CoilRing", 0.4, 2.6, Vector3.new(14, 2 + i * 1.4, -8), Color3.fromRGB(255, 170, 60), Enum.Material.Neon)
+	end
+	local coilTop = part(spark, "CoilTop", Vector3.new(2.4, 2.4, 2.4), CFrame.new(14, 9, -8), NEON_PINK, Enum.Material.Neon, Enum.PartType.Ball)
+	local pad = cylinder(spark, "RevealPad", 0.5, 8, Vector3.new(14, 0.25, 0), NEON_BLUE, Enum.Material.Neon)
+	pad.Transparency = 0.2
+	sign(spark, "SparkSign", "SPARK STARTER", CFrame.new(14, 12, -11.5), Vector3.new(10, 2, 0.3), Color3.fromRGB(255, 200, 80))
+	local padLight = Instance.new("PointLight")
+	padLight.Color = Color3.fromRGB(200, 220, 255)
+	padLight.Range = 18
+	padLight.Brightness = 0
+	padLight.Parent = pad
+
+	-------------------------------------------------------------------------
+	-- Station 3: Supply shelf (ingredient shop)
+	-------------------------------------------------------------------------
+	local shelf = Instance.new("Model")
+	shelf.Name = "SupplyShelf"
+	shelf.Parent = lab
+	local shelfBody = part(shelf, "Shelf", Vector3.new(12, 8, 2), CFrame.new(-26, 4, -37), LAB_GREY)
+	for row = 0, 1 do
+		part(shelf, "Board", Vector3.new(12, 0.3, 2.4), CFrame.new(-26, 2.5 + row * 3, -36.3), METAL)
+		for i, id in ipairs(Config.IngredientOrder) do
+			local jar = cylinder(shelf, "Jar", 1.6, 1.2, Vector3.new(-30.5 + i * 1.8 + row * 0.6, 3.5 + row * 3, -36), Config.Ingredients[id].color, Enum.Material.Neon)
+			jar.Transparency = 0.15
+		end
+	end
+	sign(shelf, "ShopSign", "SUPPLIES", CFrame.new(-26, 9.5, -37.9), Vector3.new(8, 2, 0.3), Color3.fromRGB(255, 220, 120))
+	local shopPrompt = prompt(shelfBody, "Buy Ingredients", "Supply Shelf")
+
+	-------------------------------------------------------------------------
+	-- Plaza board: shows the server's latest discoveries
+	-------------------------------------------------------------------------
+	local _, boardLabel = sign(lab, "DiscoveryBoard", "LATEST DISCOVERIES\n\nNothing yet. Be the first!", CFrame.new(26, 6, -39.3), Vector3.new(16, 9, 0.4), Color3.fromRGB(220, 230, 255))
+	boardLabel.TextXAlignment = Enum.TextXAlignment.Left
+	boardLabel.TextYAlignment = Enum.TextYAlignment.Top
+	boardLabel.Font = Enum.Font.GothamBold
+
+	return {
+		folder = lab,
+		experimentPrompt = experimentPrompt,
+		shopPrompt = shopPrompt,
+		coilTop = coilTop,
+		pad = pad,
+		padLight = padLight,
+		boardLabel = boardLabel,
+	}
+end
+
+return WorldBuilder

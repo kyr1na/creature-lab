@@ -1,0 +1,12 @@
+# Rojo build output
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+sourcemap.json

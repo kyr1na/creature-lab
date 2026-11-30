@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -253,15 +254,47 @@ end
 ---------------------------------------------------------------------------
 -- Experiment: pick ingredients -> DNA Splicer -> Spark Starter -> reveal
 ---------------------------------------------------------------------------
+-- A dim backdrop that stays up for the whole experiment, so the world never
+-- flashes through between the mini-games and the reveal.
+local function makeBackdrop(): (Frame, TextLabel)
+	local backdrop = UI.new("Frame", {
+		Name = "ExperimentBackdrop",
+		BackgroundColor3 = Color3.fromRGB(10, 12, 20),
+		BackgroundTransparency = 0.35,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 0,
+		Parent = screenGui,
+	})
+	local status = UI.label(backdrop, "", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(500, 50),
+		Font = UI.TitleFont,
+		TextColor3 = UI.Colors.Yellow,
+		ZIndex = 0,
+		MaxTextSize = 36,
+	})
+	return backdrop, status
+end
+
 local function runExperiment(sessionId: string, a: string, b: string)
-	local splice = DnaSplicer.Run(screenGui, Config.Ingredients[a].color, Config.Ingredients[b].color)
-	local spark = SparkStarter.Run(screenGui)
-	local result = FinishExperiment:InvokeServer(sessionId, { splice = splice, spark = spark })
-	if not result then
-		UI.toast(screenGui, "The experiment failed. Try again!", UI.Colors.Red)
-		return
+	local backdrop, status = makeBackdrop()
+	local ok, err = pcall(function()
+		local splice = DnaSplicer.Run(screenGui, Config.Ingredients[a].color, Config.Ingredients[b].color)
+		local spark = SparkStarter.Run(screenGui)
+		status.Text = "Bringing it to life..."
+		local result = FinishExperiment:InvokeServer(sessionId, { splice = splice, spark = spark })
+		status.Text = ""
+		if not result then
+			UI.toast(screenGui, "The experiment failed. Try again!", UI.Colors.Red)
+			return
+		end
+		showReveal(sessionId, result)
+	end)
+	backdrop:Destroy()
+	if not ok then
+		error(err, 0)
 	end
-	showReveal(sessionId, result)
 end
 
 local function openPicker()
@@ -601,10 +634,12 @@ local function open(fn: () -> ())
 	end
 	busy = true
 	menu.Visible = false
+	ProximityPromptService.Enabled = false -- hide "Start Experiment" etc. while a panel is open
 	local ok, err = pcall(fn)
 	if not ok then
 		warn("[CreatureLab] UI error:", err)
 	end
+	ProximityPromptService.Enabled = true
 	menu.Visible = true
 	busy = false
 end

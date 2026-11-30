@@ -12,17 +12,22 @@ Full design doc (source of truth for game design): https://claude.ai/artifact/EV
 Phase 1 prototype: grey-box lab, DNA Splicer + Spark Starter mini-games, 4 ingredients, 10 creatures.
 Mini-games are v2 (Splicer = timing + combos + golden genes; Spark = 3 pulses + overcharge) with sounds.
 
-Decided next (see design doc): players will BOTH discover the 10 species AND build their own creatures in an
-Assembly Bay (Spore-like, but original): experiments brew body parts, parts snap onto attach points,
-colour with the Bio-Gel Mixer, Spark Starter brings it to life with a stability score. Creations are
-saved as small data (parts + colours + name + designer) so they can be traded; "Designed by" stays forever.
-Snap-on parts only (no free sculpting) for mobile + moderation; names go through TextService filtering.
+Assembly Bay v1 is built: players BOTH discover the 10 species AND design their own creatures.
+- Every experiment brews a body part: style = one of the two ingredients, slot = Eyes/Top/Back/Tail/Legs,
+  variant from grade (Sloppy -> Mutated, Good -> Normal, Perfect -> Shiny). 20 parts x 3 variants.
+- Discovered species unlock bodies. Parts snap onto fixed attach points; sizes S/M/L; 12-color palette.
+- Stability (shared `Creations.Stability`) scales the Spark Starter zones; spark < 50 = quirky.
+- Creations are stored as data `{ design, quirk, designerId, designerName }` in `data.creatures`
+  alongside species `{ id, shiny, quirk }`. Use `CreatureFactory.BuildEntry(entry)` for either.
+- Names go through TextService filtering on the server. Snap-on parts only (mobile + moderation).
+Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show, ingredient gathering.
 
 ## Project layout (Rojo, see default.project.json)
 
 - `src/shared/` → ReplicatedStorage.Shared
   - `Config.luau`: ALL tunable numbers and content (ingredients, creatures, grades, odds, prices, mini-game tuning)
-  - `CreatureFactory.luau`: builds placeholder voxel creature models (used by server and client)
+  - `CreatureFactory.luau`: builds species (`Build`) and player creations (`BuildCreation`, part builders per slot/style)
+  - `Creations.luau`: design validation + stability rules (shared so preview == server)
 - `src/server/` → ServerScriptService.Server
   - `Main.server.luau`: remotes, experiment sessions, rewards, lightning reveal, followers, players
   - `WorldBuilder.luau`: builds the grey-box lab from parts at server start
@@ -31,6 +36,8 @@ Snap-on parts only (no free sculpting) for mobile + moderation; names go through
   - `Main.client.luau`: HUD, panels (picker, reveal, log, shop, my creatures), experiment flow
   - `UI.luau`: UI helpers (panels, buttons, toasts, viewports) + juice (popText, burst, shake)
   - `Sfx.luau`: plays sounds listed in `Config.Sounds` (built-in Studio sounds for now)
+  - `IngredientIcon.luau`: code-drawn ingredient icons (or `Config.Ingredients[id].image` if set)
+  - `AssemblyBay.luau`: the creature editor + bring-to-life flow
   - `Minigames/`: one module per mini-game, each `Run(screenGui, ...) -> score 0-100`
 
 ## Rules
@@ -46,7 +53,8 @@ Snap-on parts only (no free sculpting) for mobile + moderation; names go through
 ## Checking code
 
 Studio isn't available in cloud sessions. At minimum, syntax-check with `luau-compile --binary <file>`
-and test pure logic (Config) in the `luau` runtime with stubbed Color3/Vector3.
+and test pure logic (Config, Creations) in the `luau` runtime with stubbed Color3/Vector3/Enum.
+A Studio place file can be built with Rojo: `rojo build default.project.json -o CreatureLab.rbxlx`.
 
 ## Known shortcuts to fix before launch
 

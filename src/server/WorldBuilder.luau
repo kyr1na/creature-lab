@@ -167,6 +167,26 @@ function WorldBuilder.Build()
 	local shopPrompt = prompt(shelfBody, "Buy Ingredients", "Supply Shelf")
 
 	-------------------------------------------------------------------------
+	-- Station 4: Assembly Bay (build your own creature)
+	-------------------------------------------------------------------------
+	local bay = Instance.new("Model")
+	bay.Name = "AssemblyBay"
+	bay.Parent = lab
+	local bayCenter = Vector3.new(-24, 0, 12)
+	cylinder(bay, "Platform", 1, 12, bayCenter + Vector3.new(0, 0.5, 0), METAL, Enum.Material.DiamondPlate)
+	local turntable = cylinder(bay, "Turntable", 0.4, 6, bayCenter + Vector3.new(0, 1.2, 0), NEON_PINK, Enum.Material.Neon)
+	turntable.Transparency = 0.3
+	-- two robotic arms leaning over the turntable
+	for _, side in ipairs({ -1, 1 }) do
+		local base = bayCenter + Vector3.new(side * 5, 0, -2)
+		part(bay, "ArmBase", Vector3.new(1.6, 6, 1.6), CFrame.new(base + Vector3.new(0, 3, 0)), LAB_GREY, Enum.Material.Metal)
+		part(bay, "Arm", Vector3.new(4, 0.8, 0.8), CFrame.new(base + Vector3.new(-side * 1.8, 6.2, 0)) * CFrame.Angles(0, 0, math.rad(side * 20)), METAL, Enum.Material.Metal)
+		part(bay, "Claw", Vector3.new(0.8, 0.8, 0.8), CFrame.new(base + Vector3.new(-side * 3.6, 5.4, 0)), NEON_GREEN, Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	sign(bay, "BaySign", "ASSEMBLY BAY", CFrame.new(bayCenter + Vector3.new(0, 10, -5)), Vector3.new(10, 2, 0.3), Color3.fromRGB(255, 120, 210))
+	local assemblyPrompt = prompt(turntable, "Build a Creature", "Assembly Bay")
+
+	-------------------------------------------------------------------------
 	-- Plaza board: shows the server's latest discoveries
 	-------------------------------------------------------------------------
 	local _, boardLabel = sign(lab, "DiscoveryBoard", "LATEST DISCOVERIES\n\nNothing yet. Be the first!", CFrame.new(26, 6, -39.3), Vector3.new(16, 9, 0.4), Color3.fromRGB(220, 230, 255))
@@ -178,6 +198,7 @@ function WorldBuilder.Build()
 		folder = lab,
 		experimentPrompt = experimentPrompt,
 		shopPrompt = shopPrompt,
+		assemblyPrompt = assemblyPrompt,
 		coilTop = coilTop,
 		pad = pad,
 		padLight = padLight,

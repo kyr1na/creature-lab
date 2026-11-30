@@ -17,11 +17,21 @@ Config.MinExperimentSeconds = 2.5 -- server rejects experiments finished faster 
 ---------------------------------------------------------------------------
 Config.IngredientOrder = { "Goo", "Spark", "Fluff", "Frost" }
 
+-- icon: the shape drawn in code (Droplet / Bolt / Cloud / Snowflake).
+-- image: optional uploaded image ("rbxassetid://123..."). When set, it replaces the drawn icon.
 Config.Ingredients = {
-	Goo = { name = "Goo Sample", color = Color3.fromRGB(110, 220, 90), price = 10 },
-	Spark = { name = "Spark Cell", color = Color3.fromRGB(255, 214, 60), price = 10 },
-	Fluff = { name = "Fluff Fiber", color = Color3.fromRGB(255, 150, 200), price = 10 },
-	Frost = { name = "Frost Crystal", color = Color3.fromRGB(120, 190, 255), price = 10 },
+	Goo = { name = "Goo Sample", color = Color3.fromRGB(110, 220, 90), price = 10, icon = "Droplet", image = "" },
+	Spark = { name = "Spark Cell", color = Color3.fromRGB(255, 214, 60), price = 10, icon = "Bolt", image = "" },
+	Fluff = { name = "Fluff Fiber", color = Color3.fromRGB(255, 150, 200), price = 10, icon = "Cloud", image = "" },
+	Frost = { name = "Frost Crystal", color = Color3.fromRGB(120, 190, 255), price = 10, icon = "Snowflake", image = "" },
+}
+
+-- Each ingredient also gives body parts a style + material in the Assembly Bay
+Config.StyleMaterials = {
+	Goo = Enum.Material.SmoothPlastic,
+	Spark = Enum.Material.Neon,
+	Fluff = Enum.Material.Fabric,
+	Frost = Enum.Material.Ice,
 }
 
 ---------------------------------------------------------------------------
@@ -204,6 +214,73 @@ function Config.SellValue(creatureId: string, shiny: boolean): number
 		value *= Config.ShinySellMultiplier
 	end
 	return value
+end
+
+---------------------------------------------------------------------------
+-- Assembly Bay: body parts + creations
+-- A part is a style (ingredient) + slot, e.g. "Spark:Top" = Bolt Horns.
+-- Experiments unlock parts; the grade picks the variant (Sloppy -> Mutated, etc).
+---------------------------------------------------------------------------
+Config.PartSlots = { "Eyes", "Top", "Back", "Tail", "Legs" }
+Config.SlotNames = { Eyes = "Eyes", Top = "Head", Back = "Back", Tail = "Tail", Legs = "Legs" }
+
+Config.PartNames = {
+	Goo = { Eyes = "Jelly Stalk Eyes", Top = "Drip Antenna", Back = "Bubble Lumps", Tail = "Drippy Tail", Legs = "Blob Feet" },
+	Spark = { Eyes = "Neon Visor", Top = "Bolt Horns", Back = "Coil Fins", Tail = "Zigzag Tail", Legs = "Spring Legs" },
+	Fluff = { Eyes = "Button Eyes", Top = "Puff Ears", Back = "Cotton Wings", Tail = "Pom-pom Tail", Legs = "Fuzzy Paws" },
+	Frost = { Eyes = "Crystal Eyes", Top = "Icicle Crown", Back = "Crystal Wings", Tail = "Icicle Tail", Legs = "Crystal Legs" },
+}
+
+Config.PartVariants = { "Normal", "Mutated", "Shiny" }
+Config.PartVariantForGrade = { Sloppy = "Mutated", Good = "Normal", Perfect = "Shiny" }
+
+Config.PartSizes = { 0.8, 1, 1.25 } -- index 1..3 = S, M, L
+Config.PartSizeNames = { "S", "M", "L" }
+
+Config.StarterParts = { "Goo:Eyes", "Fluff:Top" } -- every player starts with these (Normal)
+
+-- Colors players can paint creations with (stored as index numbers)
+Config.Palette = {
+	Color3.fromRGB(110, 220, 90), -- 1 slime green
+	Color3.fromRGB(255, 214, 60), -- 2 spark yellow
+	Color3.fromRGB(255, 150, 200), -- 3 bubblegum
+	Color3.fromRGB(120, 190, 255), -- 4 ice blue
+	Color3.fromRGB(255, 120, 80), -- 5 tangerine
+	Color3.fromRGB(190, 120, 255), -- 6 grape
+	Color3.fromRGB(90, 220, 210), -- 7 mint
+	Color3.fromRGB(255, 90, 110), -- 8 cherry
+	Color3.fromRGB(245, 245, 250), -- 9 lab white
+	Color3.fromRGB(70, 75, 95), -- 10 midnight
+	Color3.fromRGB(200, 150, 100), -- 11 caramel
+	Color3.fromRGB(255, 200, 150), -- 12 peach
+}
+
+Config.Assembly = {
+	cost = 25, -- Lab Coins to bring a creation to life
+	sellValue = 20,
+	maxNameLength = 20,
+	quirkBelowSpark = 50, -- spark score under this = the creation comes out quirky
+	-- Stability: starts at base, parts lower it. Low stability = smaller spark zones.
+	stabilityBase = 100,
+	stabilityPerPart = 8,
+	stabilityOffStyle = 10, -- part style that isn't one of the body's own ingredients
+	stabilityLarge = 4, -- per L-sized part
+	stabilityMutated = 5, -- per mutated part
+	stabilityShinyBonus = 4, -- per shiny part (shiny parts are well made)
+	stabilityMin = 15,
+	stabilityMax = 100,
+}
+
+function Config.PartKey(style: string, slot: string): string
+	return style .. ":" .. slot
+end
+
+function Config.PartName(style: string, slot: string, variant: string?): string
+	local name = Config.PartNames[style][slot]
+	if variant and variant ~= "Normal" then
+		name = variant .. " " .. name
+	end
+	return name
 end
 
 ---------------------------------------------------------------------------

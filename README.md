@@ -13,6 +13,10 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
 - Grades (Sloppy / Good / Perfect) that change shiny and quirk odds
 - 4 ingredients → **10 creatures** (every ingredient pair makes one), with shiny and quirky variants
 - Creatures you keep follow you around; you can switch or sell them in **My Creatures**
+- **Assembly Bay:** every experiment also brews a body part (20 parts, each Normal / Mutated / Shiny).
+  Pick a body from a species you've discovered, snap on parts, choose sizes and colors, name it, and bring it
+  to life with the Spark Starter. Less stable designs are harder to spark. Your name stays on it as the designer.
+- Ingredient icons drawn in code (set `image` in `Config.Ingredients` to use uploaded images instead)
 - **Creature Log** with silhouettes of the ones you haven't found
 - Lab Coins, ingredient shop, leaderboard (Coins / Found), and a plaza board listing the server's latest discoveries
 - Saving with DataStores (see setup step 4)
@@ -27,17 +31,22 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
 
 ## Setup: Option B, copy and paste by hand
 
-Create these in Studio's Explorer and paste each file's contents in:
+Easiest: open `CreatureLab.rbxlx` (build it with `rojo build default.project.json -o CreatureLab.rbxlx`).
+Or create these in Studio's Explorer and paste each file's contents in:
 
 | Studio location | Type | File |
 | --- | --- | --- |
 | ReplicatedStorage → Folder `Shared` | ModuleScript `Config` | `src/shared/Config.luau` |
 | ReplicatedStorage → `Shared` | ModuleScript `CreatureFactory` | `src/shared/CreatureFactory.luau` |
+| ReplicatedStorage → `Shared` | ModuleScript `Creations` | `src/shared/Creations.luau` |
 | ServerScriptService → Folder `Server` | Script `Main` | `src/server/Main.server.luau` |
 | ServerScriptService → `Server` | ModuleScript `WorldBuilder` | `src/server/WorldBuilder.luau` |
 | ServerScriptService → `Server` | ModuleScript `PlayerData` | `src/server/PlayerData.luau` |
 | StarterPlayer → StarterPlayerScripts → Folder `Client` | LocalScript `Main` | `src/client/Main.client.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `UI` | `src/client/UI.luau` |
+| StarterPlayerScripts → `Client` | ModuleScript `Sfx` | `src/client/Sfx.luau` |
+| StarterPlayerScripts → `Client` | ModuleScript `IngredientIcon` | `src/client/IngredientIcon.luau` |
+| StarterPlayerScripts → `Client` | ModuleScript `AssemblyBay` | `src/client/AssemblyBay.luau` |
 | StarterPlayerScripts → `Client` → Folder `Minigames` | ModuleScript `DnaSplicer` | `src/client/Minigames/DnaSplicer.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `SparkStarter` | `src/client/Minigames/SparkStarter.luau` |
 
@@ -51,6 +60,10 @@ Names must match exactly (scripts find each other by name).
 - [ ] Lightning hits the pad, the creature appears there and in the reveal panel
 - [ ] Keep it: it walks over and follows you, bouncing when you move
 - [ ] Creature Log shows it; undiscovered ones are silhouettes
+- [ ] The reveal says which body part you brewed
+- [ ] Assembly Bay (pink turntable on the left): pick a body, add parts, change sizes and colors, name it
+- [ ] Bring it to life: the stability bar changes how hard the spark is; it should walk off the pad and follow you
+- [ ] My Creatures shows it as "Designed by you"
 - [ ] Run out of an ingredient, then buy more at the Supply Shelf
 - [ ] Test on phone size: Studio **Test → Device** emulator
 - [ ] Test with 2 players: **Test → Clients and Servers → 2 Players**

@@ -51,7 +51,9 @@ local function splatter(parent: GuiObject)
 	end
 end
 
-function SparkStarter.Run(screenGui: ScreenGui): number
+-- zoneScale (optional): multiplies the green zone width. Creations use it so unstable
+-- designs are harder to bring to life.
+function SparkStarter.Run(screenGui: ScreenGui, zoneScale: number?): number
 	local cfg = Config.SparkStarter
 	local panel, content = UI.panel(screenGui, "SPARK STARTER", 640, 440)
 
@@ -147,7 +149,7 @@ function SparkStarter.Run(screenGui: ScreenGui): number
 
 	for p = 1, cfg.pulses do
 		pulseLabel.Text = "PULSE " .. p .. "/" .. cfg.pulses
-		local width = cfg.zoneWidths[p] or cfg.zoneWidths[#cfg.zoneWidths]
+		local width = (cfg.zoneWidths[p] or cfg.zoneWidths[#cfg.zoneWidths]) * (zoneScale or 1)
 		local half = width / 2
 		local speed = cfg.speeds[p] or cfg.speeds[#cfg.speeds]
 		local center = math.clamp(cfg.zoneMin + math.random() * (cfg.zoneMax - cfg.zoneMin), half + 0.02, 0.95 - half)

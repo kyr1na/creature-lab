@@ -7,15 +7,24 @@
 --   3. Client sends FinishExperiment(scores) -> server grades, rolls shiny/quirk, pays coins,
 --      fires the lightning reveal, shows the creature on the pad
 --   4. Client sends ResolveCreature("Keep" | "Sell")
+--   Every experiment also brews a body part for the Assembly Bay.
+--
+-- Creation flow (Assembly Bay):
+--   1. Client sends StartCreation(design)   -> server validates parts/colors, filters the name,
+--      takes the coin cost, opens a session
+--   2. Client plays the Spark Starter (zones scaled by the design's stability)
+--   3. Client sends FinishCreation(scores)  -> server stores the creation and it follows you
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CreatureFactory = require(Shared:WaitForChild("CreatureFactory"))
+local Creations = require(Shared:WaitForChild("Creations"))
 local WorldBuilder = require(script.Parent:WaitForChild("WorldBuilder"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 
@@ -35,7 +44,7 @@ local function remote(className: string, name: string)
 	return r
 end
 
-local OpenStation = remote("RemoteEvent", "OpenStation") -- server -> client: "Experiment" | "Shop"
+local OpenStation = remote("RemoteEvent", "OpenStation") -- server -> client: "Experiment" | "Shop" | "Assembly"
 local StateChanged = remote("RemoteEvent", "StateChanged") -- server -> client: snapshot
 local Announce = remote("RemoteEvent", "Announce") -- server -> all: text for a toast
 local GetState = remote("RemoteFunction", "GetState")
@@ -45,6 +54,8 @@ local ResolveCreature = remote("RemoteFunction", "ResolveCreature")
 local BuyIngredient = remote("RemoteFunction", "BuyIngredient")
 local SetActive = remote("RemoteFunction", "SetActive")
 local SellCreature = remote("RemoteFunction", "SellCreature")
+local StartCreation = remote("RemoteFunction", "StartCreation")
+local FinishCreation = remote("RemoteFunction", "FinishCreation")
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -88,6 +99,26 @@ local function isIngredient(id: any): boolean
 	return typeof(id) == "string" and Config.Ingredients[id] ~= nil
 end
 
+-- What a stored creature sells for (species or creation)
+local function entryValue(entry): number
+	if entry.design then
+		return Config.Assembly.sellValue
+	end
+	return Config.SellValue(entry.id, entry.shiny)
+end
+
+-- Runs a player-typed name through Roblox's text filter. Returns nil if it can't be shown.
+local function filterName(player: Player, text: string): string?
+	local ok, result = pcall(function()
+		local filtered = TextService:FilterStringAsync(text, player.UserId)
+		return filtered:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or typeof(result) ~= "string" or result:find("#") then
+		return nil
+	end
+	return result
+end
+
 ---------------------------------------------------------------------------
 -- Followers
 ---------------------------------------------------------------------------
@@ -112,7 +143,7 @@ local function spawnFollower(player: Player, model: Model?)
 		return
 	end
 	if not model then
-		model = CreatureFactory.Build(entry.id, { shiny = entry.shiny, quirk = entry.quirk })
+		model = CreatureFactory.BuildEntry(entry)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if root then
@@ -202,8 +233,7 @@ local function lightning()
 	end
 end
 
-local function showOnPad(result): Model
-	local model = CreatureFactory.Build(result.creatureId, { shiny = result.shiny, quirk = result.quirk })
+local function showOnPad(model: Model): Model
 	local spot = world.pad.Position + Vector3.new(math.random(-20, 20) / 10, 0.25 + model:GetAttribute("HoverHeight"), math.random(-20, 20) / 10)
 	model:PivotTo(CFrame.lookAt(spot, spot + Vector3.new(0, 0, 1)))
 	model.Parent = world.folder
@@ -227,6 +257,8 @@ local function cancelSession(player: Player)
 		-- refund ingredients from an experiment that was never finished
 		data.ingredients[session.a] += 1
 		data.ingredients[session.b] += 1
+	elseif session.state == "creating" and data then
+		data.coins += Config.Assembly.cost -- refund an unfinished creation
 	elseif session.state == "reveal" and session.padModel then
 		session.padModel:Destroy()
 	end
@@ -303,6 +335,23 @@ FinishExperiment.OnServerInvoke = function(player, sessionId, scores)
 	local coins = grade.coins + (if firstDiscovery then Config.FirstDiscoveryBonus else 0)
 	data.coins += coins
 
+	-- Brew a body part: style from one of the two ingredients, variant from the grade.
+	-- Re-roll a couple of times to prefer parts the player doesn't have yet.
+	local variant = Config.PartVariantForGrade[grade.id] or "Normal"
+	local style, slot
+	for _ = 1, 3 do
+		style = if math.random() < 0.5 then session.a else session.b
+		slot = Config.PartSlots[math.random(#Config.PartSlots)]
+		local owned = data.parts[Config.PartKey(style, slot)]
+		if not (owned and owned[variant]) then
+			break
+		end
+	end
+	local partKey = Config.PartKey(style, slot)
+	data.parts[partKey] = data.parts[partKey] or {}
+	local newPart = not data.parts[partKey][variant]
+	data.parts[partKey][variant] = true
+
 	local result = {
 		creatureId = creatureId,
 		shiny = shiny,
@@ -314,12 +363,13 @@ FinishExperiment.OnServerInvoke = function(player, sessionId, scores)
 		coins = coins,
 		firstDiscovery = firstDiscovery,
 		sellValue = Config.SellValue(creatureId, shiny),
+		part = { style = style, slot = slot, variant = variant, isNew = newPart },
 	}
 	session.state = "reveal"
 	session.result = result
 
 	task.spawn(lightning)
-	session.padModel = showOnPad(result)
+	session.padModel = showOnPad(CreatureFactory.Build(creatureId, { shiny = shiny, quirk = quirk }))
 
 	-- Tell the server about exciting results
 	local label = (if shiny then "Shiny " else "") .. creature.name
@@ -405,7 +455,7 @@ SellCreature.OnServerInvoke = function(player, index)
 	if not entry then
 		return false
 	end
-	data.coins += Config.SellValue(entry.id, entry.shiny)
+	data.coins += entryValue(entry)
 	table.remove(data.creatures, index)
 	if data.active == index then
 		data.active = #data.creatures -- follow the newest one left (0 if none)
@@ -418,6 +468,87 @@ SellCreature.OnServerInvoke = function(player, index)
 end
 
 ---------------------------------------------------------------------------
+-- Assembly Bay (player creations)
+---------------------------------------------------------------------------
+StartCreation.OnServerInvoke = function(player, design)
+	if rateLimited(player) then
+		return false, "Slow down!"
+	end
+	local data = PlayerData.Get(player)
+	if not data then
+		return false, "Still loading..."
+	end
+	local clean, err = Creations.Validate(design, data)
+	if not clean then
+		return false, err
+	end
+	if #data.creatures >= Config.MaxStorage then
+		return false, "Creature storage is full. Sell one in My Creatures first."
+	end
+	if data.coins < Config.Assembly.cost then
+		return false, "You need " .. Config.Assembly.cost .. " Lab Coins to bring it to life."
+	end
+	local filtered = filterName(player, clean.name)
+	if not filtered then
+		return false, "That name can't be used. Try another!"
+	end
+	clean.name = filtered
+
+	cancelSession(player)
+	data.coins -= Config.Assembly.cost
+	local id = HttpService:GenerateGUID(false)
+	local stability = Creations.Stability(clean)
+	sessions[player] = { id = id, state = "creating", design = clean, stability = stability, started = os.clock() }
+	pushState(player)
+	return true, id, stability, clean.name
+end
+
+FinishCreation.OnServerInvoke = function(player, sessionId, scores)
+	local session = sessions[player]
+	local data = PlayerData.Get(player)
+	if not (session and data and session.id == sessionId and session.state == "creating") then
+		return nil
+	end
+	if os.clock() - session.started < 2 or typeof(scores) ~= "table" then
+		return nil
+	end
+	sessions[player] = nil
+
+	local spark = math.clamp(tonumber(scores.spark) or 0, 0, 100)
+	local quirk = spark < Config.Assembly.quirkBelowSpark
+	local entry = {
+		design = session.design,
+		quirk = quirk,
+		designerId = player.UserId,
+		designerName = player.DisplayName, -- stays with the creature forever, even after trades
+		created = os.time(),
+	}
+	table.insert(data.creatures, entry)
+	data.active = #data.creatures
+
+	task.spawn(lightning)
+	local model = showOnPad(CreatureFactory.BuildEntry(entry))
+	task.delay(1.5, function()
+		-- after a moment on the pad, it walks over and follows its creator
+		if data.creatures[data.active] == entry and model.Parent then
+			spawnFollower(player, model)
+		elseif model.Parent then
+			model:Destroy()
+		end
+	end)
+
+	postToBoard(player.DisplayName .. " created " .. session.design.name .. "!")
+	pushState(player)
+	return {
+		name = session.design.name,
+		stability = session.stability,
+		spark = spark,
+		quirk = quirk,
+		entry = entry,
+	}
+end
+
+---------------------------------------------------------------------------
 -- Stations
 ---------------------------------------------------------------------------
 world.experimentPrompt.Triggered:Connect(function(player)
@@ -425,6 +556,9 @@ world.experimentPrompt.Triggered:Connect(function(player)
 end)
 world.shopPrompt.Triggered:Connect(function(player)
 	OpenStation:FireClient(player, "Shop")
+end)
+world.assemblyPrompt.Triggered:Connect(function(player)
+	OpenStation:FireClient(player, "Assembly")
 end)
 
 ---------------------------------------------------------------------------

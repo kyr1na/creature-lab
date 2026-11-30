@@ -246,6 +246,29 @@ function UI.toast(screenGui: ScreenGui, text: string, color: Color3?)
 	end)
 end
 
+-- Dim full-screen backdrop that sits behind panels during multi-step flows,
+-- so the world never flashes through between steps. Returns (backdrop, statusLabel).
+function UI.backdrop(screenGui: ScreenGui): (Frame, TextLabel)
+	local backdrop = UI.new("Frame", {
+		Name = "Backdrop",
+		BackgroundColor3 = Color3.fromRGB(10, 12, 20),
+		BackgroundTransparency = 0.35,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 0,
+		Parent = screenGui,
+	})
+	local status = UI.label(backdrop, "", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(500, 50),
+		Font = UI.TitleFont,
+		TextColor3 = UI.Colors.Yellow,
+		ZIndex = 0,
+		MaxTextSize = 36,
+	})
+	return backdrop, status
+end
+
 -- Full-screen white flash (for reveals)
 function UI.flash(screenGui: ScreenGui, color: Color3?)
 	local flash = UI.new("Frame", {

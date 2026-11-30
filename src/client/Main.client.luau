@@ -10,6 +10,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local CreatureFactory = require(Shared:WaitForChild("CreatureFactory"))
 local UI = require(script.Parent:WaitForChild("UI"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local IngredientIcon = require(script.Parent:WaitForChild("IngredientIcon"))
+local AssemblyBay = require(script.Parent:WaitForChild("AssemblyBay"))
 local DnaSplicer = require(script.Parent:WaitForChild("Minigames"):WaitForChild("DnaSplicer"))
 local SparkStarter = require(script.Parent:WaitForChild("Minigames"):WaitForChild("SparkStarter"))
 
@@ -66,14 +68,18 @@ local chipRow = UI.new("Frame", {
 local chipLabels = {}
 for _, id in ipairs(Config.IngredientOrder) do
 	local chip = UI.new("Frame", {
-		BackgroundColor3 = Config.Ingredients[id].color,
+		BackgroundColor3 = UI.Colors.PanelLight,
 		Size = UDim2.fromOffset(52, 40),
 		Parent = chipRow,
 	})
 	UI.corner(chip, 10)
+	UI.stroke(chip, Config.Ingredients[id].color, 2)
+	local icon = IngredientIcon.create(chip, id, 26)
+	icon.Position = UDim2.fromOffset(2, 7)
 	chipLabels[id] = UI.label(chip, "0", {
-		Size = UDim2.fromScale(1, 1),
-		TextColor3 = Color3.fromRGB(25, 25, 35),
+		Position = UDim2.fromOffset(26, 0),
+		Size = UDim2.new(1, -28, 1, 0),
+		TextColor3 = UI.Colors.Text,
 		Font = UI.TitleFont,
 	})
 end
@@ -204,6 +210,15 @@ local function showReveal(sessionId: string, result)
 		UI.label(info, "Quirk: " .. def.quirk.text, { TextColor3 = UI.Colors.Yellow, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 18, Size = UDim2.new(1, 0, 0, 22) })
 	end
 	UI.label(info, "+" .. result.coins .. " Lab Coins", { TextColor3 = UI.Colors.Yellow, TextXAlignment = Enum.TextXAlignment.Left, Font = UI.TitleFont })
+	if result.part then
+		local p = result.part
+		UI.label(info, "Part brewed: " .. Config.PartName(p.style, p.slot, p.variant) .. (if p.isNew then "  NEW!" else ""), {
+			TextColor3 = if p.variant == "Shiny" then Config.ShinyTint else UI.Colors.Pink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 18,
+			Size = UDim2.new(1, 0, 0, 22),
+		})
+	end
 
 	local buttons = UI.new("Frame", {
 		BackgroundTransparency = 1,
@@ -257,24 +272,7 @@ end
 -- A dim backdrop that stays up for the whole experiment, so the world never
 -- flashes through between the mini-games and the reveal.
 local function makeBackdrop(): (Frame, TextLabel)
-	local backdrop = UI.new("Frame", {
-		Name = "ExperimentBackdrop",
-		BackgroundColor3 = Color3.fromRGB(10, 12, 20),
-		BackgroundTransparency = 0.35,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 0,
-		Parent = screenGui,
-	})
-	local status = UI.label(backdrop, "", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(500, 50),
-		Font = UI.TitleFont,
-		TextColor3 = UI.Colors.Yellow,
-		ZIndex = 0,
-		MaxTextSize = 36,
-	})
-	return backdrop, status
+	return UI.backdrop(screenGui)
 end
 
 local function runExperiment(sessionId: string, a: string, b: string)
@@ -375,7 +373,17 @@ local function openPicker()
 
 	for _, id in ipairs(Config.IngredientOrder) do
 		local ing = Config.Ingredients[id]
-		local button = UI.button(grid, ing.name .. "\nx" .. (state and state.ingredients[id] or 0), ing.color)
+		local button = UI.button(grid, "", UI.Colors.PanelLight)
+		UI.stroke(button, ing.color, 3)
+		local icon = IngredientIcon.create(button, id, 40)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromScale(0.5, 0)
+		UI.label(button, ing.name .. "  x" .. (state and state.ingredients[id] or 0), {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 24),
+			MaxTextSize = 18,
+		})
 		button.Activated:Connect(function()
 			local have = state and state.ingredients[id] or 0
 			local using = (if slots[1] == id then 1 else 0) + (if slots[2] == id then 1 else 0)
@@ -437,8 +445,11 @@ local function openShop()
 		local ing = Config.Ingredients[id]
 		local row = UI.new("Frame", { BackgroundColor3 = UI.Colors.PanelLight, Size = UDim2.new(1, 0, 0, 70), Parent = list })
 		UI.corner(row, 12)
-		local chip = UI.new("Frame", { BackgroundColor3 = ing.color, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(50, 50), Parent = row })
+		local chip = UI.new("Frame", { BackgroundColor3 = UI.Colors.Panel, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(50, 50), Parent = row })
 		UI.corner(chip, 10)
+		UI.stroke(chip, ing.color, 2)
+		local icon = IngredientIcon.create(chip, id, 40)
+		icon.Position = UDim2.fromOffset(5, 5)
 		UI.label(row, ing.name, { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(0, 200, 0, 28), TextXAlignment = Enum.TextXAlignment.Left })
 		ownedLabels[id] = UI.label(row, "", {
 			Position = UDim2.fromOffset(72, 38),
@@ -577,21 +588,31 @@ local function openMyCreatures()
 			UI.label(list, "No creatures yet. Start an experiment at the DNA Splicer!", { TextColor3 = UI.Colors.Muted, MaxTextSize = 18 })
 		end
 		for index, entry in ipairs(state.creatures) do
-			local def = Config.Creatures[entry.id]
 			local row = UI.new("Frame", { BackgroundColor3 = UI.Colors.PanelLight, Size = UDim2.new(1, -10, 0, 64), Parent = list })
 			UI.corner(row, 10)
-			local name = (if entry.shiny then "Shiny " else "") .. def.name .. (if entry.quirk then " (quirky)" else "")
+			local name, subtitle, subColor
+			if entry.design then
+				-- a player creation
+				name = entry.design.name .. (if entry.quirk then " (quirky)" else "")
+				subtitle = "Designed by " .. (entry.designerName or "someone")
+				subColor = UI.Colors.Pink
+			else
+				local def = Config.Creatures[entry.id]
+				name = (if entry.shiny then "Shiny " else "") .. def.name .. (if entry.quirk then " (quirky)" else "")
+				subtitle = def.rarity
+				subColor = Config.Rarities[def.rarity].color
+			end
 			UI.label(row, name, {
 				Position = UDim2.fromOffset(12, 8),
 				Size = UDim2.new(0, 260, 0, 26),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = if entry.shiny then Config.ShinyTint else UI.Colors.Text,
 			})
-			UI.label(row, def.rarity, {
+			UI.label(row, subtitle, {
 				Position = UDim2.fromOffset(12, 36),
 				Size = UDim2.new(0, 260, 0, 18),
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Config.Rarities[def.rarity].color,
+				TextColor3 = subColor,
 				MaxTextSize = 15,
 			})
 			local following = state.active == index
@@ -605,7 +626,7 @@ local function openMyCreatures()
 					SetActive:InvokeServer(index)
 				end
 			end)
-			local value = Config.SellValue(entry.id, entry.shiny)
+			local value = if entry.design then Config.Assembly.sellValue else Config.SellValue(entry.id, entry.shiny)
 			local sell = UI.button(row, "Sell +" .. value, UI.Colors.Yellow, {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -12, 0.5, 0),
@@ -649,6 +670,12 @@ OpenStation.OnClientEvent:Connect(function(station)
 		open(openPicker)
 	elseif station == "Shop" then
 		open(openShop)
+	elseif station == "Assembly" then
+		open(function()
+			AssemblyBay.Open(screenGui, function()
+				return state
+			end)
+		end)
 	end
 end)
 logButton.Activated:Connect(function()

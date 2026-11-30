@@ -34,7 +34,8 @@ local function defaultData()
 		coins = Config.StartingCoins,
 		ingredients = ingredients,
 		log = {}, -- [creatureId] = { found = true, shiny = bool, quirk = bool, made = number }
-		creatures = {}, -- array of { id = creatureId, shiny = bool, quirk = bool }
+		creatures = {}, -- array of species { id, shiny, quirk } or creations { design, quirk, designerId, designerName }
+		parts = {}, -- [partKey "Style:Slot"] = { Normal = true, Mutated = true, Shiny = true }
 		active = 0, -- index into creatures of the one following you (0 = none)
 	}
 end
@@ -51,6 +52,11 @@ local function reconcile(data)
 		if data.ingredients[id] == nil then
 			data.ingredients[id] = 0
 		end
+	end
+	-- everyone gets the starter parts (also covers players from before the Assembly Bay)
+	for _, key in ipairs(Config.StarterParts) do
+		data.parts[key] = data.parts[key] or {}
+		data.parts[key].Normal = true
 	end
 	return data
 end
@@ -121,6 +127,7 @@ function PlayerData.Snapshot(player: Player)
 		log = data.log,
 		creatures = data.creatures,
 		active = data.active,
+		parts = data.parts,
 		maxStorage = Config.MaxStorage,
 	}
 end

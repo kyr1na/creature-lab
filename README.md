@@ -53,6 +53,7 @@ Or create these in Studio's Explorer and paste each file's contents in:
 | ServerScriptService → `Server` | ModuleScript `Gathering` | `src/server/Gathering.luau` |
 | ServerScriptService → `Server` | ModuleScript `Trading` | `src/server/Trading.luau` |
 | ServerScriptService → `Server` | ModuleScript `GelMixer` | `src/server/GelMixer.luau` |
+| ServerScriptService → `Server` | ModuleScript `SessionLock` | `src/server/SessionLock.luau` |
 | StarterPlayer → StarterPlayerScripts → Folder `Client` | LocalScript `Main` | `src/client/Main.client.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `UI` | `src/client/UI.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `Sfx` | `src/client/Sfx.luau` |

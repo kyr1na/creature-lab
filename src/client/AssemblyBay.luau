@@ -368,14 +368,29 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 		local function swatchRow(title: string, field: string, order: number)
 			UI.label(options, title, { Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 18 }).LayoutOrder = order
 			local row = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 112), LayoutOrder = order + 1, Parent = options }, {
-				UI.new("UIGridLayout", { CellSize = UDim2.fromOffset(52, 52), CellPadding = UDim2.fromOffset(8, 8) }),
+				UI.new("UIGridLayout", { CellSize = UDim2.fromOffset(44, 44), CellPadding = UDim2.fromOffset(8, 8) }),
 			})
+			local owned = state.colors or {}
 			for i, color in ipairs(Config.Palette) do
+				local unlocked = owned[tostring(i)] == true
 				local selected = design[field] == i
-				local swatch = UI.new("TextButton", { Text = "", BackgroundColor3 = color, AutoButtonColor = true, Parent = row })
+				local swatch = UI.new("TextButton", {
+					Text = if unlocked then "" else "?",
+					Font = UI.TitleFont,
+					TextScaled = true,
+					TextColor3 = Color3.new(1, 1, 1),
+					BackgroundColor3 = color,
+					BackgroundTransparency = if unlocked then 0 else 0.7, -- locked colors are faded
+					AutoButtonColor = unlocked,
+					Parent = row,
+				})
 				UI.corner(swatch, 10)
 				UI.stroke(swatch, if selected then Color3.new(1, 1, 1) else UI.Colors.Panel, if selected then 4 else 2)
 				swatch.Activated:Connect(function()
+					if not unlocked then
+						UI.toast(screenGui, "Mix " .. Config.PaletteNames[i] .. " at the Bio-Gel Mixer to unlock it!", UI.Colors.Yellow)
+						return
+					end
 					Sfx.play("Tap")
 					design[field] = i
 					refreshPreview()
@@ -385,6 +400,12 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 		end
 		swatchRow("Body color", "primary", 1)
 		swatchRow("Part color", "secondary", 3)
+		UI.label(options, "Faded colors are locked. Unlock them at the Bio-Gel Mixer.", {
+			Size = UDim2.new(1, 0, 0, 20),
+			TextColor3 = UI.Colors.Muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 14,
+		}).LayoutOrder = 10
 	end
 
 	refreshOptions = function()

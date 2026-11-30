@@ -281,21 +281,103 @@ Config.PartSizeNames = { "S", "M", "L" }
 
 Config.StarterParts = { "Goo:Eyes", "Fluff:Top" } -- every player starts with these (Normal)
 
--- Colors players can paint creations with (stored as index numbers)
+-- Colors players can paint creations with (stored as index numbers).
+-- 1-6 are free. 7-14 are unlocked by mixing them at the Bio-Gel Mixer; their exact colors are
+-- calculated from their gel recipes (see Config.GelMixer), so every target can be matched exactly.
 Config.Palette = {
 	Color3.fromRGB(110, 220, 90), -- 1 slime green
 	Color3.fromRGB(255, 214, 60), -- 2 spark yellow
 	Color3.fromRGB(255, 150, 200), -- 3 bubblegum
 	Color3.fromRGB(120, 190, 255), -- 4 ice blue
-	Color3.fromRGB(255, 120, 80), -- 5 tangerine
-	Color3.fromRGB(190, 120, 255), -- 6 grape
-	Color3.fromRGB(90, 220, 210), -- 7 mint
-	Color3.fromRGB(255, 90, 110), -- 8 cherry
-	Color3.fromRGB(245, 245, 250), -- 9 lab white
-	Color3.fromRGB(70, 75, 95), -- 10 midnight
-	Color3.fromRGB(200, 150, 100), -- 11 caramel
-	Color3.fromRGB(255, 200, 150), -- 12 peach
+	Color3.fromRGB(245, 245, 250), -- 5 lab white
+	Color3.fromRGB(70, 75, 95), -- 6 midnight
+	-- 7-14 filled in from Config.GelMixer.recipes below
 }
+Config.PaletteNames = { "Slime Green", "Spark Yellow", "Bubblegum", "Ice Blue", "Lab White", "Midnight" }
+Config.StarterColors = { 1, 2, 3, 4, 5, 6 }
+
+---------------------------------------------------------------------------
+-- Bio-Gel Mixer: pour gels into a beaker to match a target color and unlock it.
+-- The mixed color is the average of the poured gels, weighted by how much of each was poured.
+---------------------------------------------------------------------------
+Config.GelMixer = {
+	-- bottles you can pour (ingredient gels + two free tints)
+	bottleOrder = { "Goo", "Spark", "Fluff", "Frost", "White", "Shadow" },
+	bottles = {
+		Goo = { name = "Goo Gel", color = Color3.fromRGB(110, 220, 90) },
+		Spark = { name = "Spark Gel", color = Color3.fromRGB(255, 214, 60) },
+		Fluff = { name = "Fluff Gel", color = Color3.fromRGB(255, 150, 200) },
+		Frost = { name = "Frost Gel", color = Color3.fromRGB(120, 190, 255) },
+		White = { name = "Bright Tint", color = Color3.fromRGB(255, 255, 255) },
+		Shadow = { name = "Shadow Tint", color = Color3.fromRGB(55, 55, 75) },
+	},
+	-- palette index -> name + the exact gel recipe that makes it.
+	-- A mix attempt costs the ingredient gels in the recipe (tints are free).
+	recipes = {
+		[7] = { name = "Mint", mix = { Goo = 1, Frost = 1 } },
+		[8] = { name = "Lime", mix = { Goo = 1, Spark = 1 } },
+		[9] = { name = "Lavender", mix = { Fluff = 1, Frost = 1 } },
+		[10] = { name = "Coral", mix = { Fluff = 2, Spark = 1 } },
+		[11] = { name = "Peach", mix = { Spark = 1, Fluff = 1, White = 1 } },
+		[12] = { name = "Sky", mix = { Frost = 1, White = 1 } },
+		[13] = { name = "Forest", mix = { Goo = 2, Shadow = 1 } },
+		[14] = { name = "Plum", mix = { Fluff = 1, Frost = 1, Shadow = 1 } },
+	},
+	pourRate = 1.2, -- units per second while holding a bottle
+	maxUnits = 8, -- beaker capacity
+	seconds = 20, -- time limit for one mix
+	minSeconds = 1.5, -- server rejects faster mixes
+	scorePerDistance = 300, -- score = 100 - colorDistance * this (distance is 0..1.73)
+	unlockScore = 75, -- match needed to unlock the color
+	perfectScore = 92,
+	perfectCoins = 10,
+}
+
+-- Mixes gels: amounts = { Goo = 1.5, White = 0.5, ... } -> Color3 (nil if the beaker is empty)
+function Config.MixGel(amounts): Color3?
+	local r, g, b, total = 0, 0, 0, 0
+	for id, units in pairs(amounts) do
+		local bottle = Config.GelMixer.bottles[id]
+		if bottle and units > 0 then
+			r += bottle.color.R * units
+			g += bottle.color.G * units
+			b += bottle.color.B * units
+			total += units
+		end
+	end
+	if total <= 0 then
+		return nil
+	end
+	return Color3.new(r / total, g / total, b / total)
+end
+
+-- How close a mix is to a target: 0..100
+function Config.GelScore(mixed: Color3?, target: Color3): number
+	if not mixed then
+		return 0
+	end
+	local dr, dg, db = mixed.R - target.R, mixed.G - target.G, mixed.B - target.B
+	local distance = math.sqrt(dr * dr + dg * dg + db * db)
+	return math.clamp(100 - distance * Config.GelMixer.scorePerDistance, 0, 100)
+end
+
+-- What a mix attempt costs: the ingredient gels in the recipe (tints are free)
+function Config.GelCost(paletteIndex: number): { [string]: number }
+	local cost = {}
+	local recipe = Config.GelMixer.recipes[paletteIndex]
+	for id, units in pairs(recipe and recipe.mix or {}) do
+		if Config.Ingredients[id] then
+			cost[id] = units
+		end
+	end
+	return cost
+end
+
+-- Fill in palette colors 7-14 from their recipes
+for index, recipe in pairs(Config.GelMixer.recipes) do
+	Config.Palette[index] = Config.MixGel(recipe.mix) :: Color3
+	Config.PaletteNames[index] = recipe.name
+end
 
 Config.Assembly = {
 	cost = 25, -- Lab Coins to bring a creation to life

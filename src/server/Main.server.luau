@@ -29,6 +29,7 @@ local WorldBuilder = require(script.Parent:WaitForChild("WorldBuilder"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local Gathering = require(script.Parent:WaitForChild("Gathering"))
 local Trading = require(script.Parent:WaitForChild("Trading"))
+local GelMixer = require(script.Parent:WaitForChild("GelMixer"))
 
 local world = WorldBuilder.Build()
 
@@ -64,6 +65,8 @@ local TradeEvent = remote("RemoteEvent", "TradeEvent") -- server -> client: "Req
 local RequestTrade = remote("RemoteFunction", "RequestTrade")
 local RespondTrade = remote("RemoteFunction", "RespondTrade")
 local TradeAction = remote("RemoteFunction", "TradeAction")
+local StartMix = remote("RemoteFunction", "StartMix")
+local FinishMix = remote("RemoteFunction", "FinishMix")
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -569,6 +572,16 @@ end)
 world.assemblyPrompt.Triggered:Connect(function(player)
 	OpenStation:FireClient(player, "Assembly")
 end)
+world.mixerPrompt.Triggered:Connect(function(player)
+	OpenStation:FireClient(player, "Mixer")
+end)
+
+GelMixer.Init({
+	PlayerData = PlayerData,
+	pushState = pushState,
+	StartMix = StartMix,
+	FinishMix = FinishMix,
+})
 
 Gathering.Init({
 	spots = world.spots,
@@ -634,6 +647,7 @@ Players.PlayerRemoving:Connect(function(player)
 	clearFollower(player)
 	Gathering.PlayerRemoving(player)
 	Trading.PlayerRemoving(player)
+	GelMixer.PlayerRemoving(player)
 	PlayerData.Release(player)
 	lastCall[player] = nil
 end)

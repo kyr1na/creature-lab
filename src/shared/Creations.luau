@@ -99,6 +99,10 @@ function Creations.Validate(design: any, data: any): (any?, string?)
 	if not (isPaletteIndex(design.primary) and isPaletteIndex(design.secondary)) then
 		return nil, "Pick colors."
 	end
+	local colors = data.colors or {}
+	if not (colors[tostring(design.primary)] and colors[tostring(design.secondary)]) then
+		return nil, "Mix that color at the Bio-Gel Mixer first."
+	end
 	clean.primary = design.primary
 	clean.secondary = design.secondary
 

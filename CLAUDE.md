@@ -31,7 +31,13 @@ Trading is built: creatures + ingredients only (no coins). Every stored creature
 Any change un-accepts both sides; both accept -> 3s countdown -> pure `Trading.Execute` re-checks
 everything and swaps all-or-nothing -> both players saved immediately. Designer credit travels with creations.
 
-Not built yet: Bio-Gel Mixer colouring mini-game, creature show, DataStore session locking (dupe protection).
+Bio-Gel Mixer is built: palette has 14 colors; 1-6 are free, 7-14 are unlocked by matching them at the
+mixer station. Their colors are computed from gel recipes (`Config.GelMixer.recipes`) so every target is
+exactly reachable. A try costs the recipe's ingredient gels (tints free). The client only sends poured
+amounts; the server checks them (`GelMixer.CleanAmounts`: capacity, pour-rate vs time) and scores the
+color itself (`Config.MixGel` + `Config.GelScore`). Unlocked colors live in `data.colors` with STRING keys.
+
+Not built yet: creature show, DataStore session locking (dupe protection).
 
 ## Project layout (Rojo, see default.project.json)
 
@@ -45,6 +51,7 @@ Not built yet: Bio-Gel Mixer colouring mini-game, creature show, DataStore sessi
   - `PlayerData.luau`: DataStore load/save (store `CreatureLab_v1`)
   - `Gathering.luau`: gathering spots: reservations, rewards, respawn, rare spots
   - `Trading.luau`: trade requests, live trades, accept/countdown; `Trading.Execute` is pure (tested)
+  - `GelMixer.luau`: color unlock sessions; `CleanAmounts` anti-cheat is pure (tested)
 - `src/client/` → StarterPlayerScripts.Client
   - `Main.client.luau`: HUD, panels (picker, reveal, log, shop, my creatures), experiment flow
   - `UI.luau`: UI helpers (panels, buttons, toasts, viewports) + juice (popText, burst, shake)
@@ -52,6 +59,7 @@ Not built yet: Bio-Gel Mixer colouring mini-game, creature show, DataStore sessi
   - `IngredientIcon.luau`: code-drawn ingredient icons (or `Config.Ingredients[id].image` if set)
   - `AssemblyBay.luau`: the creature editor + bring-to-life flow
   - `Trade.luau`: player list, incoming request cards, trade window
+  - `GelMixer.luau`: Bio-Gel Mixer station panel (color list, costs) -> `Minigames/BioGel.luau`
   - `Minigames/`: one module per mini-game, each `Run(screenGui, ...) -> score 0-100`
     (`Gather.luau` holds the four gathering micro-games)
 
@@ -68,7 +76,9 @@ Not built yet: Bio-Gel Mixer colouring mini-game, creature show, DataStore sessi
 ## Checking code
 
 Studio isn't available in cloud sessions. At minimum, syntax-check with `luau-compile --binary <file>`
-and test pure logic (Config, Creations, Gathering.AmountFor, Trading.Execute) in the `luau` runtime with stubbed Color3/Vector3/Enum.
+and run the pure-logic tests: `tests/run.sh path/to/luau` (Config, Creations, Gathering, Trading, GelMixer;
+Roblox types are stubbed by the script). Add a `tests/*.test.luau` file when you add pure logic.
+The Luau CLI (luau, luau-compile, luau-analyze) is in the luau-lang/luau GitHub releases (luau-ubuntu.zip).
 A Studio place file can be built with Rojo: `rojo build default.project.json -o CreatureLab.rbxlx`.
 
 ## Known shortcuts to fix before launch

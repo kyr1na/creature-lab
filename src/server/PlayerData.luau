@@ -43,6 +43,7 @@ local function defaultData()
 		log = {}, -- [creatureId] = { found = true, shiny = bool, quirk = bool, made = number }
 		creatures = {}, -- array of species { id, shiny, quirk } or creations { design, quirk, designerId, designerName }
 		parts = {}, -- [partKey "Style:Slot"] = { Normal = true, Mutated = true, Shiny = true }
+		colors = {}, -- [tostring(paletteIndex)] = true (string keys: DataStores dislike sparse number keys)
 		active = 0, -- index into creatures of the one following you (0 = none)
 	}
 end
@@ -62,6 +63,9 @@ local function reconcile(data)
 	end
 	for _, entry in ipairs(data.creatures) do
 		entry.uid = entry.uid or PlayerData.NewUid() -- creatures saved before trading existed
+	end
+	for _, index in ipairs(Config.StarterColors) do
+		data.colors[tostring(index)] = true
 	end
 	-- everyone gets the starter parts (also covers players from before the Assembly Bay)
 	for _, key in ipairs(Config.StarterParts) do
@@ -138,6 +142,7 @@ function PlayerData.Snapshot(player: Player)
 		creatures = data.creatures,
 		active = data.active,
 		parts = data.parts,
+		colors = data.colors,
 		maxStorage = Config.MaxStorage,
 	}
 end

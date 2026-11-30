@@ -245,6 +245,26 @@ function WorldBuilder.Build()
 	local assemblyPrompt = prompt(turntable, "Build a Creature", "Assembly Bay")
 
 	-------------------------------------------------------------------------
+	-- Station 5: Bio-Gel Mixer (unlock colors)
+	-------------------------------------------------------------------------
+	local mixer = Instance.new("Model")
+	mixer.Name = "BioGelMixer"
+	mixer.Parent = lab
+	local mixerCenter = Vector3.new(26, 0, 16)
+	local mixerTable = part(mixer, "Table", Vector3.new(10, 1, 5), CFrame.new(mixerCenter + Vector3.new(0, 3, 0)), METAL, Enum.Material.DiamondPlate)
+	part(mixer, "TableBase", Vector3.new(9, 2.5, 4), CFrame.new(mixerCenter + Vector3.new(0, 1.25, 0)), LAB_GREY)
+	for i, id in ipairs(Config.GelMixer.bottleOrder) do
+		local bottle = cylinder(mixer, "Bottle", 1.6, 0.9, mixerCenter + Vector3.new(-4.3 + i * 1.25, 4.3, -1.2), Config.GelMixer.bottles[id].color, Enum.Material.Glass)
+		bottle.Transparency = 0.15
+	end
+	local beaker = cylinder(mixer, "Beaker", 2.6, 2.4, mixerCenter + Vector3.new(0, 4.8, 1), Color3.fromRGB(200, 230, 255), Enum.Material.Glass)
+	beaker.Transparency = 0.5
+	local gel = cylinder(mixer, "Gel", 1.2, 2.1, mixerCenter + Vector3.new(0, 4.2, 1), NEON_PINK, Enum.Material.Neon)
+	gel.Transparency = 0.2
+	sign(mixer, "MixerSign", "BIO-GEL MIXER", CFrame.new(mixerCenter + Vector3.new(0, 9, -3)), Vector3.new(10, 2, 0.3), Color3.fromRGB(120, 230, 255))
+	local mixerPrompt = prompt(mixerTable, "Mix Colors", "Bio-Gel Mixer")
+
+	-------------------------------------------------------------------------
 	-- Gathering Grounds: outside the lab's open front (z 40 to 104)
 	-------------------------------------------------------------------------
 	local grounds = Instance.new("Folder")
@@ -285,6 +305,7 @@ function WorldBuilder.Build()
 		experimentPrompt = experimentPrompt,
 		shopPrompt = shopPrompt,
 		assemblyPrompt = assemblyPrompt,
+		mixerPrompt = mixerPrompt,
 		spots = spots,
 		coilTop = coilTop,
 		pad = pad,

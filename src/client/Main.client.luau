@@ -13,6 +13,7 @@ local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local IngredientIcon = require(script.Parent:WaitForChild("IngredientIcon"))
 local AssemblyBay = require(script.Parent:WaitForChild("AssemblyBay"))
 local Trade = require(script.Parent:WaitForChild("Trade"))
+local GelMixer = require(script.Parent:WaitForChild("GelMixer"))
 local DnaSplicer = require(script.Parent:WaitForChild("Minigames"):WaitForChild("DnaSplicer"))
 local SparkStarter = require(script.Parent:WaitForChild("Minigames"):WaitForChild("SparkStarter"))
 local Gather = require(script.Parent:WaitForChild("Minigames"):WaitForChild("Gather"))
@@ -686,6 +687,12 @@ OpenStation.OnClientEvent:Connect(function(station)
 		open(openPicker)
 	elseif station == "Shop" then
 		open(openShop)
+	elseif station == "Mixer" then
+		open(function()
+			GelMixer.Open(screenGui, function()
+				return state
+			end)
+		end)
 	elseif station == "Assembly" then
 		open(function()
 			AssemblyBay.Open(screenGui, function()

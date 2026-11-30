@@ -20,6 +20,8 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
   frost rocks), each with a quick micro-game. Spots refill after 75 seconds; some come back RARE (gold glow, 3x)
 - **Trading:** press **Trade** (top right), pick a player, and swap creatures and ingredients. Any change
   un-accepts both sides, both must accept, then a 3-second countdown before the swap. Designer credit stays.
+- **Bio-Gel Mixer** (right side of the lab): 6 colors are free; mix gels to match the other 8 and unlock them
+  for your creations. Each try costs the recipe's ingredients. 92%+ match = bonus coins
 - Ingredient icons drawn in code (set `image` in `Config.Ingredients` to use uploaded images instead)
 - **Creature Log** with silhouettes of the ones you haven't found
 - Lab Coins, ingredient shop, leaderboard (Coins / Found), and a plaza board listing the server's latest discoveries
@@ -48,12 +50,15 @@ Or create these in Studio's Explorer and paste each file's contents in:
 | ServerScriptService → `Server` | ModuleScript `PlayerData` | `src/server/PlayerData.luau` |
 | ServerScriptService → `Server` | ModuleScript `Gathering` | `src/server/Gathering.luau` |
 | ServerScriptService → `Server` | ModuleScript `Trading` | `src/server/Trading.luau` |
+| ServerScriptService → `Server` | ModuleScript `GelMixer` | `src/server/GelMixer.luau` |
 | StarterPlayer → StarterPlayerScripts → Folder `Client` | LocalScript `Main` | `src/client/Main.client.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `UI` | `src/client/UI.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `Sfx` | `src/client/Sfx.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `IngredientIcon` | `src/client/IngredientIcon.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `AssemblyBay` | `src/client/AssemblyBay.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `Trade` | `src/client/Trade.luau` |
+| StarterPlayerScripts → `Client` | ModuleScript `GelMixer` | `src/client/GelMixer.luau` |
+| StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `BioGel` | `src/client/Minigames/BioGel.luau` |
 | StarterPlayerScripts → `Client` → Folder `Minigames` | ModuleScript `DnaSplicer` | `src/client/Minigames/DnaSplicer.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `SparkStarter` | `src/client/Minigames/SparkStarter.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `Gather` | `src/client/Minigames/Gather.luau` |
@@ -75,6 +80,8 @@ Names must match exactly (scripts find each other by name).
 - [ ] Walk out the front of the lab to the Gathering Grounds and try all four spot types
 - [ ] The HUD counter bounces when you gather; used spots fade and come back after 75s
 - [ ] Find a gold-glowing RARE spot (2 start rare) for 3x ingredients + coins
+- [ ] Bio-Gel Mixer: pick a color, hold bottles to pour, watch the Match %, press MIX at 75%+
+- [ ] In the Assembly Bay, locked colors are faded with a "?"; mixed ones become usable
 - [ ] Trading needs 2 players: **Test → Clients and Servers → 2 Players → Start**
 - [ ] Player 1: Trade → Request; Player 2: Accept on the card that appears on the right
 - [ ] Add creatures and ingredients on both sides; any change clears both ACCEPTED badges
@@ -85,6 +92,11 @@ Names must match exactly (scripts find each other by name).
 
 **The big question for this phase: are the experiments fun to repeat?** Tune the numbers in `Config.luau`
 (timer lengths, sweet-spot size, shiny odds, prices) before building anything new.
+
+## Tests
+
+Pure game logic (recipes, creations, gathering rewards, trades, gel mixing) has tests that run without Roblox:
+`tests/run.sh path/to/luau` (get `luau` from the luau-lang/luau GitHub releases).
 
 ## Where to change things
 

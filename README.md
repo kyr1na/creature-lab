@@ -33,6 +33,8 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
 2. In this folder run `rojo serve`.
 3. In Studio, open a new **Baseplate**, open the Rojo plugin, click **Connect**.
 4. Optional, for saving: **Game Settings → Security → Enable Studio Access to API Services** (the place must be published first).
+   Saving uses session locking: if you join while your data is still open in another server, loading can take
+   up to ~15 seconds while that server saves and lets go.
 5. Press **Play**.
 
 ## Setup: Option B, copy and paste by hand
@@ -110,5 +112,5 @@ Pure game logic (recipes, creations, gathering rewards, trades, gel mixing) has 
 - The server trusts the mini-game scores the client sends (it clamps them and enforces a minimum time). Move score checking to the server before real launch.
 - Sounds are Roblox Studio's built-in ones (set in `Config.Sounds`). Swap for Creator Store sounds for better quality.
 - Creature models are simple blocks; replace with Blender or Studio models.
-- Saving has no session locking yet, so trades could in theory be duplicated by joining two servers at once.
+- Trades save the two players one after the other; a server crash in between could lose one side's save (rare).
 - No game passes or developer products yet. See the Monetization section of the design doc.

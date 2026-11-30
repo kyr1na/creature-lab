@@ -37,7 +37,14 @@ exactly reachable. A try costs the recipe's ingredient gels (tints free). The cl
 amounts; the server checks them (`GelMixer.CleanAmounts`: capacity, pour-rate vs time) and scores the
 color itself (`Config.MixGel` + `Config.GelScore`). Unlocked colors live in `data.colors` with STRING keys.
 
-Not built yet: creature show, DataStore session locking (dupe protection).
+Save locking is built (`SessionLock.luau`, pure + tested; used by `PlayerData`). Saves are records
+`{ format = "locked-save", data, lock = { jobId, time } }` (old raw saves are wrapped automatically).
+Join = UpdateAsync claim (waits for another server to let go, takes over a stuck claim on the last try);
+every save/autosave only writes if this server still owns the claim and refreshes it; leaving/shutdown
+releases it. A server that lost its claim stops saving and kicks the player ("rejoin"). Always save via
+`PlayerData.Save` (never SetAsync directly).
+
+Not built yet: creature show.
 
 ## Project layout (Rojo, see default.project.json)
 
@@ -48,7 +55,8 @@ Not built yet: creature show, DataStore session locking (dupe protection).
 - `src/server/` → ServerScriptService.Server
   - `Main.server.luau`: remotes, experiment sessions, rewards, lightning reveal, followers, players
   - `WorldBuilder.luau`: builds the grey-box lab from parts at server start
-  - `PlayerData.luau`: DataStore load/save (store `CreatureLab_v1`)
+  - `PlayerData.luau`: DataStore load/save with session locking (store `CreatureLab_v1`)
+  - `SessionLock.luau`: pure claim/save rules used inside UpdateAsync (tested)
   - `Gathering.luau`: gathering spots: reservations, rewards, respawn, rare spots
   - `Trading.luau`: trade requests, live trades, accept/countdown; `Trading.Execute` is pure (tested)
   - `GelMixer.luau`: color unlock sessions; `CleanAmounts` anti-cheat is pure (tested)
@@ -76,7 +84,7 @@ Not built yet: creature show, DataStore session locking (dupe protection).
 ## Checking code
 
 Studio isn't available in cloud sessions. At minimum, syntax-check with `luau-compile --binary <file>`
-and run the pure-logic tests: `tests/run.sh path/to/luau` (Config, Creations, Gathering, Trading, GelMixer;
+and run the pure-logic tests: `tests/run.sh path/to/luau` (Config, Creations, Gathering, Trading, GelMixer, SessionLock;
 Roblox types are stubbed by the script). Add a `tests/*.test.luau` file when you add pure logic.
 The Luau CLI (luau, luau-compile, luau-analyze) is in the luau-lang/luau GitHub releases (luau-ubuntu.zip).
 A Studio place file can be built with Rojo: `rojo build default.project.json -o CreatureLab.rbxlx`.
@@ -84,6 +92,6 @@ A Studio place file can be built with Rojo: `rojo build default.project.json -o 
 ## Known shortcuts to fix before launch
 
 - Server trusts client mini-game scores (clamped + minimum time).
-- DataStore has no session locking yet: a player in two servers at once could duplicate traded items.
-  Add session locking (e.g. UpdateAsync with a lock field, or ProfileStore) before launch.
+- Trades save both players separately (DataStores can't save two keys at once). If a server crashes in the
+  split second between the two saves, one side's save can be lost. Rare; a trade receipt log could repair it.
 - Sounds are Studio built-ins (swap for Creator Store ones); creatures are placeholder blocks; no game passes / developer products yet.

@@ -621,9 +621,12 @@ local function onPlayerAdded(player: Player)
 	found.Parent = stats
 	stats.Parent = player
 
-	PlayerData.Load(player)
+	local data = PlayerData.Load(player) -- may wait a few seconds if their save is still open elsewhere
+	if not data then
+		return -- couldn't load safely; they were asked to rejoin
+	end
 	if not player.Parent then
-		PlayerData.Release(player) -- left while loading
+		PlayerData.Release(player) -- left while loading: give the save claim back
 		return
 	end
 	pushState(player)
@@ -652,19 +655,30 @@ Players.PlayerRemoving:Connect(function(player)
 	lastCall[player] = nil
 end)
 
+-- Server shutting down: save everyone at the same time and release their save claims
 game:BindToClose(function()
+	local pendingSaves = 0
 	for _, player in ipairs(Players:GetPlayers()) do
 		cancelSession(player)
-		PlayerData.Save(player)
+		GelMixer.PlayerRemoving(player)
+		pendingSaves += 1
+		task.spawn(function()
+			PlayerData.Save(player, true)
+			pendingSaves -= 1
+		end)
+	end
+	local waited = 0
+	while pendingSaves > 0 and waited < 25 do
+		waited += task.wait(0.2)
 	end
 end)
 
--- Autosave every 2 minutes
+-- Autosave (also refreshes this server's claim on each player's save)
 task.spawn(function()
 	while true do
-		task.wait(120)
+		task.wait(Config.Saving.autosaveSeconds)
 		for _, player in ipairs(Players:GetPlayers()) do
-			PlayerData.Save(player)
+			task.spawn(PlayerData.Save, player)
 		end
 	end
 end)

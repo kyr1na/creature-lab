@@ -17,7 +17,7 @@ strip() { # remove Roblox service lines, point Config at the local copy, typeof 
 }
 { echo "$STUB"; cat "$ROOT/src/shared/Config.luau"; } > "$WORK/Config.luau"
 { echo "$STUB"; strip "$ROOT/src/shared/Creations.luau"; } > "$WORK/Creations.luau"
-for m in Gathering Trading GelMixer; do strip "$ROOT/src/server/$m.luau" > "$WORK/$m.luau"; done
+for m in Gathering Trading GelMixer SessionLock; do strip "$ROOT/src/server/$m.luau" > "$WORK/$m.luau"; done
 cp "$ROOT"/tests/*.test.luau "$WORK/"
 
 cd "$WORK"

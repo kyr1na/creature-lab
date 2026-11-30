@@ -12,6 +12,14 @@ Config.MaxStorage = 20 -- creatures a player can keep
 Config.FirstDiscoveryBonus = 25 -- coins for discovering a creature the first time
 Config.MinExperimentSeconds = 2.5 -- server rejects experiments finished faster than this
 
+-- Saving / session locking (stops the same player's data being open in two servers at once)
+Config.Saving = {
+	autosaveSeconds = 120, -- each autosave also refreshes this server's claim on the data
+	lockTimeout = 600, -- a claim not refreshed for this long belongs to a crashed server and can be taken
+	lockAttempts = 4, -- tries to claim the data when joining; the last try takes over a stuck claim
+	lockRetrySeconds = 5, -- wait between tries (gives the old server time to save and let go)
+}
+
 ---------------------------------------------------------------------------
 -- Ingredients
 ---------------------------------------------------------------------------

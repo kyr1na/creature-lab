@@ -14,6 +14,7 @@ local IngredientIcon = require(script.Parent:WaitForChild("IngredientIcon"))
 local AssemblyBay = require(script.Parent:WaitForChild("AssemblyBay"))
 local DnaSplicer = require(script.Parent:WaitForChild("Minigames"):WaitForChild("DnaSplicer"))
 local SparkStarter = require(script.Parent:WaitForChild("Minigames"):WaitForChild("SparkStarter"))
+local Gather = require(script.Parent:WaitForChild("Minigames"):WaitForChild("Gather"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local OpenStation = Remotes:WaitForChild("OpenStation")
@@ -26,6 +27,8 @@ local ResolveCreature = Remotes:WaitForChild("ResolveCreature")
 local BuyIngredient = Remotes:WaitForChild("BuyIngredient")
 local SetActive = Remotes:WaitForChild("SetActive")
 local SellCreature = Remotes:WaitForChild("SellCreature")
+local OpenGather = Remotes:WaitForChild("OpenGather")
+local FinishGather = Remotes:WaitForChild("FinishGather")
 
 local screenGui = UI.new("ScreenGui", {
 	Name = "LabUI",
@@ -96,13 +99,23 @@ local menu = UI.new("Frame", {
 local logButton = UI.button(menu, "Creature Log", UI.Colors.Green, { Size = UDim2.fromOffset(170, 48) })
 local myButton = UI.button(menu, "My Creatures", UI.Colors.Blue, { Size = UDim2.fromOffset(170, 48) })
 
+local lastCounts = {}
 local function refreshHud()
 	if not state then
 		return
 	end
 	coinsLabel.Text = "Lab Coins: " .. state.coins
 	for id, label in pairs(chipLabels) do
-		label.Text = tostring(state.ingredients[id] or 0)
+		local n = state.ingredients[id] or 0
+		label.Text = tostring(n)
+		-- little bounce when you gain an ingredient
+		if lastCounts[id] and n > lastCounts[id] then
+			local chip = label.Parent :: GuiObject
+			local scale = chip:FindFirstChildOfClass("UIScale") or UI.new("UIScale", { Parent = chip })
+			scale.Scale = 1.35
+			game:GetService("TweenService"):Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		lastCounts[id] = n
 	end
 end
 
@@ -679,6 +692,31 @@ OpenStation.OnClientEvent:Connect(function(station)
 		end)
 	end
 end)
+-- Gathering: the server reserved a spot for us; play its micro-game
+OpenGather.OnClientEvent:Connect(function(sessionId, kind, rare)
+	if busy or not state then
+		FinishGather:InvokeServer(sessionId, { cancel = true })
+		return
+	end
+	open(function()
+		local score = Gather.Run(screenGui, kind, rare)
+		local result = FinishGather:InvokeServer(sessionId, { score = score })
+		local name = Config.Ingredients[kind].name
+		if result and result.success then
+			Sfx.play("Coins", 1.1)
+			local text = "+" .. result.amount .. " " .. name
+			if result.rare then
+				text ..= "  (RARE! +" .. result.coins .. " coins)"
+			end
+			UI.toast(screenGui, text, if result.rare then Config.ShinyTint else UI.Colors.Green)
+		elseif result and result.reason then
+			UI.toast(screenGui, result.reason, UI.Colors.Red)
+		else
+			UI.toast(screenGui, "Nothing this time. Try again!", UI.Colors.Muted)
+		end
+	end)
+end)
+
 logButton.Activated:Connect(function()
 	open(openLog)
 end)

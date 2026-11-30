@@ -27,6 +27,7 @@ local CreatureFactory = require(Shared:WaitForChild("CreatureFactory"))
 local Creations = require(Shared:WaitForChild("Creations"))
 local WorldBuilder = require(script.Parent:WaitForChild("WorldBuilder"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local Gathering = require(script.Parent:WaitForChild("Gathering"))
 
 local world = WorldBuilder.Build()
 
@@ -56,6 +57,8 @@ local SetActive = remote("RemoteFunction", "SetActive")
 local SellCreature = remote("RemoteFunction", "SellCreature")
 local StartCreation = remote("RemoteFunction", "StartCreation")
 local FinishCreation = remote("RemoteFunction", "FinishCreation")
+local OpenGather = remote("RemoteEvent", "OpenGather") -- server -> client: sessionId, kind, rare
+local FinishGather = remote("RemoteFunction", "FinishGather")
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -561,6 +564,16 @@ world.assemblyPrompt.Triggered:Connect(function(player)
 	OpenStation:FireClient(player, "Assembly")
 end)
 
+Gathering.Init({
+	spots = world.spots,
+	PlayerData = PlayerData,
+	pushState = pushState,
+	OpenGather = OpenGather,
+	FinishGather = FinishGather,
+	Announce = Announce,
+	postToBoard = postToBoard,
+})
+
 ---------------------------------------------------------------------------
 -- Players
 ---------------------------------------------------------------------------
@@ -599,6 +612,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	cancelSession(player)
 	clearFollower(player)
+	Gathering.PlayerRemoving(player)
 	PlayerData.Release(player)
 	lastCall[player] = nil
 end)

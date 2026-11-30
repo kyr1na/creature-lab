@@ -26,6 +26,37 @@ Config.Ingredients = {
 	Frost = { name = "Frost Crystal", color = Color3.fromRGB(120, 190, 255), price = 10, icon = "Snowflake", image = "" },
 }
 
+---------------------------------------------------------------------------
+-- Gathering: free ingredients from spots in the Gathering Grounds outside the lab.
+-- Each ingredient has its own 2-3 second micro-game.
+---------------------------------------------------------------------------
+Config.Gathering = {
+	-- what each ingredient's spot is called and which micro-game it uses
+	spots = {
+		Goo = { name = "Slime Puddle", game = "Scoop", action = "Scoop" },
+		Spark = { name = "Spark Crystals", game = "Flash", action = "Catch Spark" },
+		Fluff = { name = "Fluff Bush", game = "Pluck", action = "Pluck" },
+		Frost = { name = "Frost Rock", game = "Chip", action = "Chip" },
+	},
+	respawnSeconds = 75, -- a used spot comes back after this long
+	claimSeconds = 12, -- how long a spot is reserved for the player gathering it
+	maxDistance = 16, -- studs; must be standing near the spot
+	minSeconds = 0.8, -- server rejects a micro-game finished faster than this
+	successScore = 40, -- micro-game score needed to get anything
+	bonusScore = 85, -- score for the bonus ingredient
+	baseAmount = 1,
+	bonusAmount = 1,
+	rareChance = 0.10, -- chance a spot comes back RARE (glows gold)
+	rareMultiplier = 3, -- rare spots give 3x ingredients...
+	rareCoins = 15, -- ...plus some Lab Coins
+
+	-- micro-game tuning
+	Scoop = { growSeconds = 1.7, target = 0.78, band = 0.09 }, -- bubble grows; tap when it fills the ring
+	Flash = { minDelay = 0.7, maxDelay = 1.8, window = 0.5 }, -- tap within `window` seconds of the flash
+	Pluck = { speed = 0.9, zoneWidth = 0.18, zoneMin = 0.55, zoneMax = 0.8 }, -- hold, release in the zone
+	Chip = { seconds = 3, taps = 10 }, -- tap this many times before time runs out
+}
+
 -- Each ingredient also gives body parts a style + material in the Assembly Bay
 Config.StyleMaterials = {
 	Goo = Enum.Material.SmoothPlastic,

@@ -36,10 +36,10 @@ local function cylinder(parent: Instance, name: string, height: number, diameter
 	return part(parent, name, Vector3.new(height, diameter, diameter), CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)), color, material, Enum.PartType.Cylinder)
 end
 
-local function sign(parent: Instance, name: string, text: string, cframe: CFrame, size: Vector3, textColor: Color3): (Part, TextLabel)
+local function sign(parent: Instance, name: string, text: string, cframe: CFrame, size: Vector3, textColor: Color3, face: Enum.NormalId?): (Part, TextLabel)
 	local board = part(parent, name, size, cframe, Color3.fromRGB(35, 38, 48))
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back -- Back face points +Z, toward the spawn
+	gui.Face = face or Enum.NormalId.Back -- Back face points +Z, toward the spawn
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
 	gui.Parent = board
@@ -70,6 +70,64 @@ local function prompt(parent: Instance, actionText: string, objectText: string):
 	p.Parent = parent
 	return p
 end
+
+---------------------------------------------------------------------------
+-- Gathering spots (one look per ingredient). Each returns its model + the part holding the prompt.
+---------------------------------------------------------------------------
+local SpotBuilders = {}
+
+function SpotBuilders.Goo(model: Model, at: Vector3): BasePart
+	local puddle = cylinder(model, "Puddle", 0.3, 7, at + Vector3.new(0, 0.15, 0), Config.Ingredients.Goo.color, Enum.Material.Neon)
+	puddle.Transparency = 0.35
+	for i, offset in ipairs({ Vector3.new(-1.5, 0, 0.8), Vector3.new(1.2, 0, -1), Vector3.new(0.4, 0, 1.6) }) do
+		local bubble = part(model, "Bubble", Vector3.one * (0.7 + i * 0.25), CFrame.new(at + offset + Vector3.new(0, 0.4, 0)), Config.Ingredients.Goo.color:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Glass, Enum.PartType.Ball)
+		bubble.Transparency = 0.3
+		bubble.CanCollide = false
+	end
+	return puddle
+end
+
+function SpotBuilders.Spark(model: Model, at: Vector3): BasePart
+	local rock = part(model, "Rock", Vector3.new(3.5, 1.2, 3.5), CFrame.new(at + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, math.rad(20), 0), Color3.fromRGB(90, 90, 105), Enum.Material.Slate)
+	local tilts = { { 0, 0, 0, 3.4 }, { 1, 0.8, 25, 2.4 }, { -1, -0.6, -20, 2.6 }, { 0.4, -1.1, 15, 2 } }
+	for _, t in ipairs(tilts) do
+		part(model, "Crystal", Vector3.new(0.8, t[4], 0.8), CFrame.new(at + Vector3.new(t[1], 1.2 + t[4] / 2, t[2])) * CFrame.Angles(math.rad(t[3]), math.rad(45), math.rad(t[3] * 0.6)), Config.Ingredients.Spark.color, Enum.Material.Neon)
+	end
+	return rock
+end
+
+function SpotBuilders.Fluff(model: Model, at: Vector3): BasePart
+	local core = part(model, "Bush", Vector3.one * 3.2, CFrame.new(at + Vector3.new(0, 1.6, 0)), Config.Ingredients.Fluff.color, Enum.Material.Fabric, Enum.PartType.Ball)
+	for _, offset in ipairs({ Vector3.new(1.6, -0.4, 0.5), Vector3.new(-1.5, -0.5, -0.4), Vector3.new(0.3, -0.5, 1.6), Vector3.new(-0.4, 0.9, -0.8) }) do
+		part(model, "Puff", Vector3.one * 2.2, CFrame.new(at + Vector3.new(0, 1.6, 0) + offset), Config.Ingredients.Fluff.color:Lerp(Color3.new(1, 1, 1), 0.2), Enum.Material.Fabric, Enum.PartType.Ball)
+	end
+	return core
+end
+
+function SpotBuilders.Frost(model: Model, at: Vector3): BasePart
+	local rock = part(model, "Rock", Vector3.new(4, 2.6, 3.6), CFrame.new(at + Vector3.new(0, 1.3, 0)) * CFrame.Angles(0, math.rad(-15), math.rad(4)), Color3.fromRGB(120, 125, 140), Enum.Material.Slate)
+	for i, offset in ipairs({ Vector3.new(-0.8, 0, 0.3), Vector3.new(0.7, 0, -0.4), Vector3.new(0.1, 0, 0.9) }) do
+		local ice = part(model, "Ice", Vector3.new(0.9, 1.2 + i * 0.4, 0.9), CFrame.new(at + offset + Vector3.new(0, 2.9 + i * 0.2, 0)) * CFrame.Angles(0, math.rad(45), math.rad(i * 8 - 12)), Config.Ingredients.Frost.color, Enum.Material.Ice)
+		ice.Transparency = 0.1
+	end
+	return rock
+end
+
+-- Where the 12 spots go (3 of each ingredient), spread around the Gathering Grounds
+local SPOT_LAYOUT = {
+	{ "Goo", Vector3.new(-28, 0, 54) },
+	{ "Goo", Vector3.new(-10, 0, 84) },
+	{ "Goo", Vector3.new(22, 0, 94) },
+	{ "Spark", Vector3.new(26, 0, 52) },
+	{ "Spark", Vector3.new(-30, 0, 92) },
+	{ "Spark", Vector3.new(4, 0, 66) },
+	{ "Fluff", Vector3.new(-18, 0, 68) },
+	{ "Fluff", Vector3.new(30, 0, 74) },
+	{ "Fluff", Vector3.new(-4, 0, 98) },
+	{ "Frost", Vector3.new(14, 0, 80) },
+	{ "Frost", Vector3.new(-34, 0, 72) },
+	{ "Frost", Vector3.new(34, 0, 96) },
+}
 
 -- Returns a table of the important pieces other scripts need.
 function WorldBuilder.Build()
@@ -187,6 +245,34 @@ function WorldBuilder.Build()
 	local assemblyPrompt = prompt(turntable, "Build a Creature", "Assembly Bay")
 
 	-------------------------------------------------------------------------
+	-- Gathering Grounds: outside the lab's open front (z 40 to 104)
+	-------------------------------------------------------------------------
+	local grounds = Instance.new("Folder")
+	grounds.Name = "GatheringGrounds"
+	grounds.Parent = lab
+	part(grounds, "Grass", Vector3.new(80, 1, 64), CFrame.new(0, -0.5, 72), Color3.fromRGB(110, 190, 100), Enum.Material.Grass)
+	part(grounds, "Path", Vector3.new(8, 0.1, 30), CFrame.new(0, 0.02, 52), Color3.fromRGB(200, 185, 150), Enum.Material.Sand)
+	for _, x in ipairs({ -40, 40 }) do
+		part(grounds, "Fence", Vector3.new(1, 3, 64), CFrame.new(x, 1.5, 72), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
+	end
+	part(grounds, "Fence", Vector3.new(80, 3, 1), CFrame.new(0, 1.5, 104), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
+	sign(grounds, "GroundsSign", "GATHERING GROUNDS", CFrame.new(0, 7, 103.6), Vector3.new(20, 3, 0.4), Color3.fromRGB(180, 255, 170), Enum.NormalId.Front)
+
+	local spots = {}
+	for i, entry in ipairs(SPOT_LAYOUT) do
+		local kind, at = entry[1], entry[2]
+		local model = Instance.new("Model")
+		model.Name = kind .. "Spot" .. i
+		model.Parent = grounds
+		local holder = SpotBuilders[kind](model, at)
+		model.PrimaryPart = holder
+		local info = Config.Gathering.spots[kind]
+		local spotPrompt = prompt(holder, info.action, info.name)
+		spotPrompt.MaxActivationDistance = 10
+		table.insert(spots, { id = i, kind = kind, model = model, prompt = spotPrompt, holder = holder })
+	end
+
+	-------------------------------------------------------------------------
 	-- Plaza board: shows the server's latest discoveries
 	-------------------------------------------------------------------------
 	local _, boardLabel = sign(lab, "DiscoveryBoard", "LATEST DISCOVERIES\n\nNothing yet. Be the first!", CFrame.new(26, 6, -39.3), Vector3.new(16, 9, 0.4), Color3.fromRGB(220, 230, 255))
@@ -199,6 +285,7 @@ function WorldBuilder.Build()
 		experimentPrompt = experimentPrompt,
 		shopPrompt = shopPrompt,
 		assemblyPrompt = assemblyPrompt,
+		spots = spots,
 		coilTop = coilTop,
 		pad = pad,
 		padLight = padLight,

@@ -20,7 +20,13 @@ Assembly Bay v1 is built: players BOTH discover the 10 species AND design their 
 - Creations are stored as data `{ design, quirk, designerId, designerName }` in `data.creatures`
   alongside species `{ id, shiny, quirk }`. Use `CreatureFactory.BuildEntry(entry)` for either.
 - Names go through TextService filtering on the server. Snap-on parts only (mobile + moderation).
-Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show, ingredient gathering.
+
+Ingredient gathering is built: the Gathering Grounds (outside the lab's open front, z 40-104) has 12 spots,
+3 per ingredient. Each spot runs a 2-3s micro-game (Goo=Scoop, Spark=Flash, Fluff=Pluck, Frost=Chip).
+The server reserves the spot, checks distance, pays out (`Gathering.AmountFor`), empties it, and refills it
+after `Config.Gathering.respawnSeconds`; refilled spots can be RARE (3x + coins, gold glow, server announce).
+
+Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show.
 
 ## Project layout (Rojo, see default.project.json)
 
@@ -32,6 +38,7 @@ Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show, ingred
   - `Main.server.luau`: remotes, experiment sessions, rewards, lightning reveal, followers, players
   - `WorldBuilder.luau`: builds the grey-box lab from parts at server start
   - `PlayerData.luau`: DataStore load/save (store `CreatureLab_v1`)
+  - `Gathering.luau`: gathering spots: reservations, rewards, respawn, rare spots
 - `src/client/` → StarterPlayerScripts.Client
   - `Main.client.luau`: HUD, panels (picker, reveal, log, shop, my creatures), experiment flow
   - `UI.luau`: UI helpers (panels, buttons, toasts, viewports) + juice (popText, burst, shake)
@@ -39,6 +46,7 @@ Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show, ingred
   - `IngredientIcon.luau`: code-drawn ingredient icons (or `Config.Ingredients[id].image` if set)
   - `AssemblyBay.luau`: the creature editor + bring-to-life flow
   - `Minigames/`: one module per mini-game, each `Run(screenGui, ...) -> score 0-100`
+    (`Gather.luau` holds the four gathering micro-games)
 
 ## Rules
 
@@ -53,7 +61,7 @@ Not built yet: Bio-Gel Mixer colouring mini-game, trading, creature show, ingred
 ## Checking code
 
 Studio isn't available in cloud sessions. At minimum, syntax-check with `luau-compile --binary <file>`
-and test pure logic (Config, Creations) in the `luau` runtime with stubbed Color3/Vector3/Enum.
+and test pure logic (Config, Creations, Gathering.AmountFor) in the `luau` runtime with stubbed Color3/Vector3/Enum.
 A Studio place file can be built with Rojo: `rojo build default.project.json -o CreatureLab.rbxlx`.
 
 ## Known shortcuts to fix before launch

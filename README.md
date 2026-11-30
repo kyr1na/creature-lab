@@ -16,6 +16,8 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
 - **Assembly Bay:** every experiment also brews a body part (20 parts, each Normal / Mutated / Shiny).
   Pick a body from a species you've discovered, snap on parts, choose sizes and colors, name it, and bring it
   to life with the Spark Starter. Less stable designs are harder to spark. Your name stays on it as the designer.
+- **Gathering Grounds** (out the lab's open front): 12 spots (slime puddles, spark crystals, fluff bushes,
+  frost rocks), each with a quick micro-game. Spots refill after 75 seconds; some come back RARE (gold glow, 3x)
 - Ingredient icons drawn in code (set `image` in `Config.Ingredients` to use uploaded images instead)
 - **Creature Log** with silhouettes of the ones you haven't found
 - Lab Coins, ingredient shop, leaderboard (Coins / Found), and a plaza board listing the server's latest discoveries
@@ -42,6 +44,7 @@ Or create these in Studio's Explorer and paste each file's contents in:
 | ServerScriptService → Folder `Server` | Script `Main` | `src/server/Main.server.luau` |
 | ServerScriptService → `Server` | ModuleScript `WorldBuilder` | `src/server/WorldBuilder.luau` |
 | ServerScriptService → `Server` | ModuleScript `PlayerData` | `src/server/PlayerData.luau` |
+| ServerScriptService → `Server` | ModuleScript `Gathering` | `src/server/Gathering.luau` |
 | StarterPlayer → StarterPlayerScripts → Folder `Client` | LocalScript `Main` | `src/client/Main.client.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `UI` | `src/client/UI.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `Sfx` | `src/client/Sfx.luau` |
@@ -49,6 +52,7 @@ Or create these in Studio's Explorer and paste each file's contents in:
 | StarterPlayerScripts → `Client` | ModuleScript `AssemblyBay` | `src/client/AssemblyBay.luau` |
 | StarterPlayerScripts → `Client` → Folder `Minigames` | ModuleScript `DnaSplicer` | `src/client/Minigames/DnaSplicer.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `SparkStarter` | `src/client/Minigames/SparkStarter.luau` |
+| StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `Gather` | `src/client/Minigames/Gather.luau` |
 
 Names must match exactly (scripts find each other by name).
 
@@ -64,6 +68,9 @@ Names must match exactly (scripts find each other by name).
 - [ ] Assembly Bay (pink turntable on the left): pick a body, add parts, change sizes and colors, name it
 - [ ] Bring it to life: the stability bar changes how hard the spark is; it should walk off the pad and follow you
 - [ ] My Creatures shows it as "Designed by you"
+- [ ] Walk out the front of the lab to the Gathering Grounds and try all four spot types
+- [ ] The HUD counter bounces when you gather; used spots fade and come back after 75s
+- [ ] Find a gold-glowing RARE spot (2 start rare) for 3x ingredients + coins
 - [ ] Run out of an ingredient, then buy more at the Supply Shelf
 - [ ] Test on phone size: Studio **Test → Device** emulator
 - [ ] Test with 2 players: **Test → Clients and Servers → 2 Players**

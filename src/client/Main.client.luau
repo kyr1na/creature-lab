@@ -528,6 +528,7 @@ local function openLog()
 			Position = UDim2.fromOffset(8, 8),
 			BackgroundColor3 = UI.Colors.Panel,
 			Spin = entry ~= nil,
+			Draggable = false, -- inside a scrolling grid: swipes should scroll
 		})
 		UI.label(card, if entry then def.name else "???", { Position = UDim2.fromOffset(6, 122), Size = UDim2.new(1, -12, 0, 24), Font = UI.TitleFont })
 		UI.label(card, def.rarity, {

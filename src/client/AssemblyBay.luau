@@ -76,10 +76,13 @@ end
 
 -- Brings a design to life: server check -> Spark Starter -> reveal.
 -- Returns true if it worked (the editor should close), false to stay in the editor.
-local function bringToLife(screenGui: ScreenGui, design, closeEditor: () -> ()): boolean
+local function bringToLife(screenGui: ScreenGui, design, closeEditor: () -> (), onError: ((string) -> ())?): boolean
 	local ok, sessionId, stability, filteredName = StartCreation:InvokeServer(design)
 	if not ok then
 		UI.toast(screenGui, sessionId or "Couldn't start.", UI.Colors.Red)
+		if onError then
+			onError(sessionId or "Couldn't start.")
+		end
 		return false
 	end
 	closeEditor()
@@ -164,15 +167,35 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 	UI.corner(nameBox, 10)
 	UI.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), Parent = nameBox })
 	UI.new("UITextSizeConstraint", { MaxTextSize = 22, Parent = nameBox })
+	local nameStroke = UI.stroke(nameBox, UI.Colors.PanelLight, 2)
+	local nameError = UI.label(left, "", {
+		Position = UDim2.fromOffset(0, 382),
+		Size = UDim2.new(1, 0, 0, 14),
+		TextColor3 = UI.Colors.Red,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 13,
+	})
+	local function showNameError(text: string)
+		nameError.Text = text
+		nameStroke.Color = UI.Colors.Red
+		nameStroke.Thickness = 3
+		UI.shake(nameBox, 6, 0.25)
+		Sfx.play("Miss", 0.8)
+	end
 	nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if nameError.Text ~= "" and not nameBox.Text:match("^%s*$") then
+			nameError.Text = ""
+			nameStroke.Color = UI.Colors.PanelLight
+			nameStroke.Thickness = 2
+		end
 		if #nameBox.Text > Config.Assembly.maxNameLength then
 			nameBox.Text = nameBox.Text:sub(1, Config.Assembly.maxNameLength)
 		end
 	end)
 
 	local lifeButton = UI.button(left, "BRING TO LIFE (" .. Config.Assembly.cost .. ")", UI.Colors.Pink, {
-		Position = UDim2.fromOffset(0, 394),
-		Size = UDim2.new(1, 0, 0, 62),
+		Position = UDim2.fromOffset(0, 402),
+		Size = UDim2.new(1, 0, 0, 58),
 	})
 
 	---------------------------------------------------------------------------
@@ -210,6 +233,7 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 	})
 
 	local currentTab = "Body"
+	local viewState = {} -- keeps the preview's rotation when it's rebuilt after each change
 	local tabButtons = {}
 	local refreshOptions -- forward declaration
 
@@ -217,7 +241,15 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 		for _, child in ipairs(previewHolder:GetChildren()) do
 			child:Destroy()
 		end
-		UI.viewport(previewHolder, CreatureFactory.BuildCreation(design), { Size = UDim2.fromScale(1, 1) })
+		UI.viewport(previewHolder, CreatureFactory.BuildCreation(design), { Size = UDim2.fromScale(1, 1), ViewState = viewState })
+		UI.label(previewHolder, "Drag to rotate", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -6),
+			Size = UDim2.new(1, 0, 0, 18),
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 14,
+			ZIndex = 2,
+		})
 		local stability = Creations.Stability(design)
 		stabilityLabel.Text = "Stability " .. stability .. "%" .. (if stability < 40 then "  (hard spark!)" else "")
 		stabilityLabel.TextColor3 = stabilityColor(stability)
@@ -385,6 +417,7 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 			return
 		end
 		if nameBox.Text:match("^%s*$") then
+			showNameError("Give your creature a name first!")
 			UI.toast(screenGui, "Give your creature a name first!", UI.Colors.Yellow)
 			return
 		end
@@ -392,6 +425,10 @@ function AssemblyBay.Open(screenGui: ScreenGui, getState: () -> any)
 		design.name = nameBox.Text
 		local callOk, done = pcall(bringToLife, screenGui, design, function()
 			panel.Visible = false
+		end, function(message: string)
+			if message:lower():find("name") then
+				showNameError(message)
+			end
 		end)
 		working = false
 		if not callOk then

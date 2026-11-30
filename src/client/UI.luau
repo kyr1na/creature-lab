@@ -3,6 +3,7 @@
 
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local UI = {}
@@ -169,7 +170,11 @@ function UI.panel(screenGui: ScreenGui, title: string, width: number, height: nu
 	return panel, content
 end
 
--- Shows a model spinning inside a ViewportFrame
+-- Shows a model inside a ViewportFrame. It gently sways until the player drags it,
+-- then it turns with their mouse or finger (left/right = spin, up/down = tilt).
+-- props.Spin = false: no sway and no dragging (e.g. silhouettes in the log).
+-- props.ViewState = a table to keep the angle when the viewport is rebuilt (editor preview).
+-- props.Draggable = false: sway only (use inside scrolling lists so swipes still scroll).
 function UI.viewport(parent: Instance, model: Model, props: { [string]: any }?): ViewportFrame
 	local base = {
 		BackgroundColor3 = UI.Colors.PanelLight,
@@ -180,7 +185,7 @@ function UI.viewport(parent: Instance, model: Model, props: { [string]: any }?):
 		Parent = parent,
 	}
 	for k, v in pairs(props or {}) do
-		if k ~= "Spin" then
+		if k ~= "Spin" and k ~= "ViewState" and k ~= "Draggable" then
 			base[k] = v
 		end
 	end
@@ -198,13 +203,52 @@ function UI.viewport(parent: Instance, model: Model, props: { [string]: any }?):
 
 	local spin = props and props.Spin
 	if spin == nil or spin then
-		local angle = 0
-		local conn = RunService.RenderStepped:Connect(function(dt)
-			angle += dt * 0.9
-			model:PivotTo(CFrame.Angles(0, math.sin(angle) * 0.7, 0))
-		end)
+		local view = (props and props.ViewState) or {}
+		view.yaw = view.yaw or 0
+		view.pitch = view.pitch or 0
+		view.angle = view.angle or 0
+		local dragging = false
+		local lastPos: Vector3? = nil
+
+		local function isPointer(input: InputObject): boolean
+			return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+		end
+
+		local draggable = not (props and props.Draggable == false)
+		vpf.Active = draggable
+		local connections = {
+			RunService.RenderStepped:Connect(function(dt)
+				if not view.userControlled then
+					view.angle += dt * 0.9
+					view.yaw = math.sin(view.angle) * 0.7
+				end
+				model:PivotTo(CFrame.Angles(view.pitch, 0, 0) * CFrame.Angles(0, view.yaw, 0))
+			end),
+			vpf.InputBegan:Connect(function(input)
+				if draggable and isPointer(input) then
+					dragging = true
+					view.userControlled = true
+					lastPos = input.Position
+				end
+			end),
+			UserInputService.InputChanged:Connect(function(input)
+				if dragging and lastPos and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					local delta = input.Position - lastPos
+					lastPos = input.Position
+					view.yaw += delta.X * 0.012
+					view.pitch = math.clamp(view.pitch + delta.Y * 0.008, -0.7, 0.7)
+				end
+			end),
+			UserInputService.InputEnded:Connect(function(input)
+				if isPointer(input) then
+					dragging = false
+				end
+			end),
+		}
 		vpf.Destroying:Connect(function()
-			conn:Disconnect()
+			for _, c in ipairs(connections) do
+				c:Disconnect()
+			end
 		end)
 	end
 	return vpf
@@ -217,6 +261,7 @@ function UI.toast(screenGui: ScreenGui, text: string, color: Color3?)
 		holder = UI.new("Frame", {
 			Name = "Toasts",
 			BackgroundTransparency = 1,
+			ZIndex = 100, -- always above panels
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 70),
 			Size = UDim2.fromOffset(460, 300),

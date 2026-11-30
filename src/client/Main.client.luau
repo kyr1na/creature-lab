@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CreatureFactory = require(Shared:WaitForChild("CreatureFactory"))
 local UI = require(script.Parent:WaitForChild("UI"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local DnaSplicer = require(script.Parent:WaitForChild("Minigames"):WaitForChild("DnaSplicer"))
 local SparkStarter = require(script.Parent:WaitForChild("Minigames"):WaitForChild("SparkStarter"))
 
@@ -155,6 +156,10 @@ local function showReveal(sessionId: string, result)
 
 	UI.flash(screenGui)
 	task.spawn(cameraShake, 0.5)
+	Sfx.play("Reveal")
+	if result.shiny or result.firstDiscovery then
+		task.delay(0.4, Sfx.play, "Golden", 1.3)
+	end
 
 	local done = Instance.new("BindableEvent")
 	local panel, content = UI.panel(screenGui, "IT'S ALIVE!", 640, 470)
@@ -224,6 +229,7 @@ local function showReveal(sessionId: string, result)
 		local ok, err = ResolveCreature:InvokeServer(sessionId, action)
 		working = false
 		if ok then
+			Sfx.play("Coins", if action == "Sell" then 1.3 else 1)
 			if action == "Keep" then
 				UI.toast(screenGui, def.name .. " is following you!", UI.Colors.Green)
 			end

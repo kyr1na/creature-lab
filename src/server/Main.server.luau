@@ -160,7 +160,15 @@ end)
 ---------------------------------------------------------------------------
 -- Lightning reveal effect at the Spark Starter (everyone can see it)
 ---------------------------------------------------------------------------
+local thunder = Instance.new("Sound")
+thunder.Name = "Thunder"
+thunder.SoundId = Config.Sounds.Thunder.id
+thunder.Volume = Config.Sounds.Thunder.volume
+thunder.RollOffMaxDistance = 120
+thunder.Parent = world.pad
+
 local function lightning()
+	thunder:Play()
 	local from = world.coilTop.Position
 	local to = world.pad.Position + Vector3.new(0, 0.5, 0)
 	for _ = 1, 3 do

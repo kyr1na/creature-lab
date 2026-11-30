@@ -209,17 +209,52 @@ end
 ---------------------------------------------------------------------------
 -- Mini-game tuning
 ---------------------------------------------------------------------------
+-- DNA Splicer: genes scroll right-to-left; tap when one is inside the splice zone.
+-- All positions/speeds are fractions of the track width.
 Config.DnaSplicer = {
-	pieces = 5,
-	seconds = 10,
+	genes = 8,
+	spacing = 0.30, -- gap between genes
+	startSpeed = 0.42, -- track widths per second
+	speedUp = 0.035, -- added after each gene, so it gets faster
+	zoneCenter = 0.28, -- where the splice zone sits on the track
+	zoneHalf = 0.075, -- half-width of the zone (a "Good" hit)
+	perfectHalf = 0.028, -- half-width of the inner "Perfect" band
+	perfectPoints = 100,
+	goodPoints = 60,
+	goldenChance = 0.15, -- chance each gene is a golden gene
+	goldenMultiplier = 1.5,
+	comboStep = 0.05, -- bonus per combo step
+	comboMax = 0.25, -- max combo bonus
 }
 
+-- Spark Starter: 3 pulses. Hold to charge (0 -> 1), release in the green zone.
+-- Reaching the end of the meter = OVERCHARGE (that pulse scores 0).
 Config.SparkStarter = {
-	seconds = 8, -- time limit before it auto-fires
-	chargeSpeed = 0.9, -- meter units per second (meter runs 0 -> 1 -> 0)
-	zoneWidth = 0.10,
-	zoneMin = 0.60, -- sweet spot center is random between these
+	pulses = 3,
+	pulseSeconds = 6, -- time limit per pulse before it fizzles
+	speeds = { 0.55, 0.70, 0.85 }, -- meter units per second, per pulse
+	zoneWidths = { 0.14, 0.10, 0.07 }, -- sweet spot shrinks each pulse
+	zoneMin = 0.40, -- sweet spot center is random between these
 	zoneMax = 0.85,
+}
+
+---------------------------------------------------------------------------
+-- Sounds
+-- These use sounds that ship with Roblox Studio so they work with no uploads.
+-- Swap any of them for Creator Store sounds ("rbxassetid://123...") to upgrade.
+-- A sound that fails to load just stays silent.
+---------------------------------------------------------------------------
+Config.Sounds = {
+	Tap = { id = "rbxasset://sounds/button.wav", volume = 0.5 },
+	Hit = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6 },
+	Miss = { id = "rbxasset://sounds/clickfast.wav", volume = 0.6 },
+	Golden = { id = "rbxasset://sounds/victory.wav", volume = 0.5 },
+	Charge = { id = "rbxasset://sounds/button.wav", volume = 0.35 },
+	Overcharge = { id = "rbxasset://sounds/splat.wav", volume = 0.8 },
+	Zap = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8 },
+	Thunder = { id = "rbxasset://sounds/HalloweenThunder.wav", volume = 0.7 },
+	Reveal = { id = "rbxasset://sounds/victory.wav", volume = 0.6 },
+	Coins = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.5 },
 }
 
 return Config

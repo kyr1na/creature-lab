@@ -1,142 +1,271 @@
--- DNA Splicer mini-game
--- Tap each strand piece to rotate it 90 degrees. A piece locks when it points straight up.
--- Score: 70 points for locked pieces + up to 30 for time left (only if all pieces lock).
+-- DNA Splicer mini-game (v2: timing + combos)
+-- Genes scroll right-to-left along a track. Tap (or press Space) when a gene is inside
+-- the splice zone. Dead center = PERFECT, inside the zone = GOOD, otherwise MISS.
+-- Hits in a row build a combo bonus. Golden genes are worth extra.
+-- Tapping with nothing in the zone breaks your combo, so no spamming.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local Sfx = require(script.Parent.Parent:WaitForChild("Sfx"))
 
 local DnaSplicer = {}
 
+local GOLD = Color3.fromRGB(255, 205, 60)
+local MISS_GREY = Color3.fromRGB(80, 84, 96)
+
 function DnaSplicer.Run(screenGui: ScreenGui, colorA: Color3, colorB: Color3): number
 	local cfg = Config.DnaSplicer
-	local panel, content = UI.panel(screenGui, "DNA SPLICER", 640, 400)
+	local n = cfg.genes
+	local panel, content = UI.panel(screenGui, "DNA SPLICER", 640, 440)
 
-	UI.label(content, "Tap each strand piece until it locks pointing UP!", {
-		Size = UDim2.new(1, 0, 0, 26),
+	UI.label(content, "Tap when a gene hits the zone! Center = PERFECT. Gold = bonus!", {
+		Size = UDim2.new(1, 0, 0, 24),
 		TextColor3 = UI.Colors.Muted,
-		MaxTextSize = 20,
+		MaxTextSize = 18,
 	})
 
-	-- Timer bar
-	local timerBack = UI.new("Frame", {
-		BackgroundColor3 = UI.Colors.PanelLight,
-		Position = UDim2.fromOffset(0, 36),
-		Size = UDim2.new(1, 0, 0, 14),
-		Parent = content,
-	})
-	UI.corner(timerBack, 7)
-	local timerFill = UI.new("Frame", {
-		BackgroundColor3 = UI.Colors.Green,
-		Size = UDim2.fromScale(1, 1),
-		Parent = timerBack,
-	})
-	UI.corner(timerFill, 7)
-
-	local row = UI.new("Frame", {
+	-- Progress: one slot per gene, fills in as you splice (builds the strand)
+	local slotRow = UI.new("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 70),
-		Size = UDim2.new(1, 0, 0, 200),
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 0, 30),
+		Parent = content,
+	}, {
+		UI.new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 8),
+		}),
+	})
+	local slots = {}
+	for i = 1, n do
+		local slot = UI.new("Frame", {
+			BackgroundColor3 = UI.Colors.PanelLight,
+			Size = UDim2.fromOffset(44, 26),
+			LayoutOrder = i,
+			Parent = slotRow,
+		})
+		UI.corner(slot, 8)
+		slots[i] = slot
+	end
+
+	-- The track (a button, so tapping anywhere on it counts)
+	local track = UI.new("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Position = UDim2.fromOffset(0, 76),
+		Size = UDim2.new(1, 0, 0, 120),
+		ClipsDescendants = true,
 		Parent = content,
 	})
+	UI.corner(track, 14)
 
-	local status = UI.label(content, "", {
-		Position = UDim2.new(0, 0, 1, -36),
-		Size = UDim2.new(1, 0, 0, 34),
-		Font = UI.TitleFont,
-		MaxTextSize = 30,
-	})
-
-	local locked = 0
-	local n = cfg.pieces
-
-	-- draw a "backbone" line behind the pieces
+	-- backbone line the genes ride on
 	UI.new("Frame", {
-		BackgroundColor3 = UI.Colors.PanelLight,
+		BackgroundColor3 = UI.Colors.Panel,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.5),
-		Size = UDim2.new(0.9, 0, 0, 8),
-		Parent = row,
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.new(1, 0, 0, 10),
+		Parent = track,
 	})
 
+	-- splice zone + perfect band
+	local zone = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(cfg.zoneCenter, 0),
+		Size = UDim2.fromScale(cfg.zoneHalf * 2, 1),
+		BackgroundColor3 = UI.Colors.Green,
+		BackgroundTransparency = 0.8,
+		Parent = track,
+	})
+	local zoneStroke = UI.stroke(zone, UI.Colors.Green, 2)
+	UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromScale(cfg.perfectHalf / cfg.zoneHalf, 1),
+		BackgroundColor3 = UI.Colors.Green,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		Parent = zone,
+	})
+
+	local comboLabel = UI.label(content, "", {
+		Position = UDim2.fromOffset(0, 204),
+		Size = UDim2.new(1, 0, 0, 30),
+		Font = UI.TitleFont,
+		TextColor3 = UI.Colors.Yellow,
+		MaxTextSize = 26,
+	})
+
+	local spliceButton = UI.button(content, "SPLICE!", UI.Colors.Green, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 0),
+		Size = UDim2.fromOffset(320, 80),
+	})
+
+	-- Build the genes
+	local genes = {}
 	for i = 1, n do
-		local color = if i % 2 == 1 then colorA else colorB
-		local yOffset = if i % 2 == 1 then -28 else 28 -- zig-zag like a helix
-		local rotation = math.random(1, 3) * 90 -- never starts locked
-		local visual = rotation
-
-		local piece = UI.new("TextButton", {
-			Text = "",
-			AutoButtonColor = false,
+		local golden = math.random() < cfg.goldenChance
+		local color = if golden then GOLD elseif i % 2 == 1 then colorA else colorB
+		local frame = UI.new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new((i - 0.5) / n, 0, 0.5, yOffset),
-			Size = UDim2.fromOffset(92, 92),
-			BackgroundColor3 = UI.Colors.PanelLight,
-			Rotation = rotation,
-			Parent = row,
-		})
-		UI.corner(piece, 14)
-		local stroke = UI.stroke(piece, color, 3)
-		-- stem + knob shows which way the piece points
-		local stem = UI.new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.55),
-			Size = UDim2.fromOffset(14, 56),
+			Size = UDim2.fromOffset(58, 58),
 			BackgroundColor3 = color,
-			Parent = piece,
+			ZIndex = 5,
+			Parent = track,
 		})
-		UI.corner(stem, 7)
-		local knob = UI.new("Frame", {
+		UI.corner(frame, 12)
+		UI.stroke(frame, if golden then Color3.new(1, 1, 1) else color:Lerp(Color3.new(0, 0, 0), 0.35), if golden then 4 else 3)
+		-- little "rung" so it reads as a DNA piece
+		UI.new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.2),
-			Size = UDim2.fromOffset(40, 20),
-			BackgroundColor3 = color,
-			Parent = piece,
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(12, 40),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.4,
+			ZIndex = 6,
+			Parent = frame,
 		})
-		UI.corner(knob, 8)
+		table.insert(genes, {
+			x = 1.1 + (i - 1) * cfg.spacing,
+			frame = frame,
+			golden = golden,
+			color = color,
+			done = false,
+		})
+	end
 
-		local isLocked = false
-		piece.Activated:Connect(function()
-			if isLocked then
-				return
-			end
-			rotation = (rotation + 90) % 360
-			visual += 90
-			TweenService:Create(piece, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Rotation = visual }):Play()
-			if rotation == 0 then
-				isLocked = true
-				locked += 1
-				stroke.Color = UI.Colors.Green
-				stroke.Thickness = 5
-				piece.BackgroundColor3 = Color3.fromRGB(40, 90, 60)
-				stem.BackgroundColor3 = UI.Colors.Green
-				knob.BackgroundColor3 = UI.Colors.Green
-			end
+	local speed = cfg.startSpeed
+	local nextIndex = 1
+	local combo = 0
+	local total = 0
+	local zonePos = UDim2.fromScale(cfg.zoneCenter, 0.5)
+
+	local function resolve(gene, quality: string)
+		gene.done = true
+		local slot = slots[nextIndex]
+		nextIndex += 1
+		speed += cfg.speedUp
+
+		if quality == "Miss" then
+			combo = 0
+			comboLabel.Text = ""
+			gene.frame.BackgroundColor3 = MISS_GREY
+			slot.BackgroundColor3 = UI.Colors.Red
+			Sfx.play("Miss", 0.8)
+			UI.popText(track, "MISS", UI.Colors.Red, zonePos)
+			UI.shake(panel, 6, 0.2)
+			return
+		end
+
+		gene.hit = true
+		combo += 1
+		local base = if quality == "Perfect" then cfg.perfectPoints else cfg.goodPoints
+		local bonus = math.min((combo - 1) * cfg.comboStep, cfg.comboMax)
+		local mult = if gene.golden then cfg.goldenMultiplier else 1
+		total += base * mult * (1 + bonus)
+
+		slot.BackgroundColor3 = gene.color
+		UI.burst(track, UDim2.fromScale(cfg.zoneCenter, 0.5), gene.color, if quality == "Perfect" then 14 else 8)
+		Sfx.play("Hit", 1 + math.min(combo, 8) * 0.07)
+		if gene.golden then
+			Sfx.play("Golden", 1.2, 0.8)
+			UI.popText(track, "GOLDEN!", GOLD, zonePos - UDim2.fromOffset(0, 10))
+		else
+			UI.popText(track, if quality == "Perfect" then "PERFECT!" else "GOOD", if quality == "Perfect" then UI.Colors.Green else UI.Colors.Yellow, zonePos)
+		end
+		if combo >= 2 then
+			comboLabel.Text = "x" .. combo .. " COMBO"
+			local s = comboLabel:FindFirstChildOfClass("UIScale") or UI.new("UIScale", { Parent = comboLabel })
+			s.Scale = 1.3
+			TweenService:Create(s, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		zoneStroke.Thickness = 5
+		TweenService:Create(zoneStroke, TweenInfo.new(0.2), { Thickness = 2 }):Play()
+
+		-- the spliced gene pops up out of the track
+		local frame = gene.frame
+		TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
+			Position = frame.Position - UDim2.fromOffset(0, 70),
+			BackgroundTransparency = 1,
+		}):Play()
+		task.delay(0.3, function()
+			frame:Destroy()
 		end)
 	end
 
-	-- Run until all locked or time is up
-	local elapsed = 0
-	while locked < n and elapsed < cfg.seconds do
-		elapsed += RunService.Heartbeat:Wait()
-		local left = math.max(0, 1 - elapsed / cfg.seconds)
-		timerFill.Size = UDim2.fromScale(left, 1)
-		timerFill.BackgroundColor3 = if left < 0.3 then UI.Colors.Red elseif left < 0.6 then UI.Colors.Yellow else UI.Colors.Green
+	local function tap()
+		local gene = genes[nextIndex]
+		if not gene then
+			return
+		end
+		local dist = math.abs(gene.x - cfg.zoneCenter)
+		if dist <= cfg.zoneHalf then
+			resolve(gene, if dist <= cfg.perfectHalf then "Perfect" else "Good")
+		else
+			-- tapped with nothing in the zone: break the combo
+			combo = 0
+			comboLabel.Text = ""
+			Sfx.play("Tap", 0.7)
+			UI.popText(track, "TOO EARLY", UI.Colors.Muted, zonePos, 30)
+			UI.shake(track, 4, 0.15)
+		end
 	end
 
-	local score = locked / n * 70
-	if locked == n then
-		score += math.max(0, 1 - elapsed / cfg.seconds) * 30
+	local function isPress(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 	end
-	score = math.floor(score + 0.5)
+	local connections = {
+		spliceButton.InputBegan:Connect(function(input)
+			if isPress(input) then
+				tap()
+			end
+		end),
+		track.InputBegan:Connect(function(input)
+			if isPress(input) then
+				tap()
+			end
+		end),
+		UserInputService.InputBegan:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.Space then
+				tap()
+			end
+		end),
+	}
 
-	status.Text = if locked == n then ("SPLICED! " .. score) else ("Time's up! " .. score)
-	status.TextColor3 = if locked == n then UI.Colors.Green else UI.Colors.Yellow
-	task.wait(1.1)
+	-- Main loop: move genes until all are resolved and off the zone
+	while nextIndex <= n do
+		local dt = RunService.Heartbeat:Wait()
+		for _, gene in ipairs(genes) do
+			gene.x -= speed * dt
+			if gene.frame.Parent and not gene.hit then -- hit genes are mid pop-up tween
+				gene.frame.Position = UDim2.fromScale(gene.x, 0.5)
+			end
+		end
+		local current = genes[nextIndex]
+		if current and current.x < cfg.zoneCenter - cfg.zoneHalf then
+			resolve(current, "Miss")
+		end
+	end
+
+	for _, c in ipairs(connections) do
+		c:Disconnect()
+	end
+	spliceButton.Active = false
+
+	local score = math.clamp(math.floor(total / (n * cfg.perfectPoints) * 100 + 0.5), 0, 100)
+	task.wait(0.35)
+	Sfx.play("Reveal", 1.1, 0.6)
+	UI.popText(content, "SPLICED!  " .. score, if score >= 85 then UI.Colors.Green elseif score >= 50 then UI.Colors.Yellow else UI.Colors.Red, UDim2.new(0.5, 0, 0, 220), 56)
+	task.wait(1.2)
 	panel:Destroy()
 	return score
 end

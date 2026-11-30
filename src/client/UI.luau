@@ -3,6 +3,7 @@
 
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
 local UI = {}
 
@@ -96,6 +97,7 @@ function UI.button(parent: Instance, text: string, color: Color3, props: { [stri
 	UI.new("UITextSizeConstraint", { MaxTextSize = 26, Parent = button })
 	-- little press bounce
 	button.MouseButton1Down:Connect(function()
+		Sfx.play("Tap", 0.95 + math.random() * 0.1)
 		local scale = button:FindFirstChildOfClass("UIScale") or UI.new("UIScale", { Parent = button })
 		scale.Scale = 0.92
 		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -256,6 +258,86 @@ function UI.flash(screenGui: ScreenGui, color: Color3?)
 	tween:Play()
 	tween.Completed:Connect(function()
 		flash:Destroy()
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Juice: quick feedback effects for mini-games
+---------------------------------------------------------------------------
+
+-- Text that pops up, floats upward and fades (e.g. "PERFECT!")
+function UI.popText(parent: GuiObject, text: string, color: Color3, position: UDim2, size: number?)
+	local label = UI.new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = position,
+		Size = UDim2.fromOffset(260, size or 44),
+		BackgroundTransparency = 1,
+		Font = UI.TitleFont,
+		TextScaled = true,
+		Text = text,
+		TextColor3 = color,
+		TextStrokeTransparency = 0.3,
+		ZIndex = 20,
+		Parent = parent,
+	})
+	local scale = UI.new("UIScale", { Scale = 0.4, Parent = label })
+	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local rise = TweenService:Create(label, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.25), {
+		Position = position - UDim2.fromOffset(0, 40),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+	rise:Play()
+	rise.Completed:Connect(function()
+		label:Destroy()
+	end)
+end
+
+-- Little squares that fly outward from a point
+function UI.burst(parent: GuiObject, position: UDim2, color: Color3, count: number?)
+	for _ = 1, count or 10 do
+		local bit = UI.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = position,
+			Size = UDim2.fromOffset(math.random(6, 12), math.random(6, 12)),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Rotation = math.random(0, 90),
+			ZIndex = 15,
+			Parent = parent,
+		})
+		local angle = math.random() * math.pi * 2
+		local dist = math.random(40, 110)
+		local tween = TweenService:Create(bit, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = position + UDim2.fromOffset(math.cos(angle) * dist, math.sin(angle) * dist),
+			BackgroundTransparency = 1,
+			Rotation = bit.Rotation + math.random(-180, 180),
+		})
+		tween:Play()
+		tween.Completed:Connect(function()
+			bit:Destroy()
+		end)
+	end
+end
+
+-- Shakes a GUI object in place for a moment
+function UI.shake(frame: GuiObject, strength: number?, duration: number?)
+	-- remember the true resting position so overlapping shakes don't drift
+	local origin = frame:GetAttribute("ShakeOrigin") or frame.Position
+	frame:SetAttribute("ShakeOrigin", origin)
+	local power = strength or 8
+	local total = duration or 0.25
+	task.spawn(function()
+		local t = 0
+		while t < total and frame.Parent do
+			local falloff = 1 - t / total
+			frame.Position = origin + UDim2.fromOffset((math.random() - 0.5) * 2 * power * falloff, (math.random() - 0.5) * 2 * power * falloff)
+			t += RunService.Heartbeat:Wait()
+		end
+		if frame.Parent then
+			frame.Position = origin
+			frame:SetAttribute("ShakeOrigin", nil)
+		end
 	end)
 end
 

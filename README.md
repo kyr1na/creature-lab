@@ -6,7 +6,10 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
 ## What's in it
 
 - A grey-box lab with 3 stations: **DNA Splicer** bench, **Spark Starter** machine (with lightning that everyone in the server sees), and the **Supply Shelf** shop
-- 2 mini-games (tap-to-rotate DNA pieces, hold-and-release spark meter), working on mouse, touch, and Space
+- 2 mini-games, working on mouse, touch, and Space:
+  - **DNA Splicer:** genes scroll past; tap when one is in the zone. Combos, golden genes, PERFECT/GOOD/MISS
+  - **Spark Starter:** 3 pulses that get harder; release in the green zone, and holding too long OVERCHARGES
+- Sound effects and screen feedback (pop-up text, bursts, shake, goo splats)
 - Grades (Sloppy / Good / Perfect) that change shiny and quirk odds
 - 4 ingredients → **10 creatures** (every ingredient pair makes one), with shiny and quirky variants
 - Creatures you keep follow you around; you can switch or sell them in **My Creatures**
@@ -43,8 +46,8 @@ Names must match exactly (scripts find each other by name).
 ## Playtest checklist
 
 - [ ] Walk to the DNA Splicer, press E (or tap the prompt), pick 2 ingredients, start
-- [ ] DNA Splicer: tap pieces until they all lock green
-- [ ] Spark Starter: hold, release in the green zone
+- [ ] DNA Splicer: tap as genes cross the green zone; try for a combo and a golden gene
+- [ ] Spark Starter: 3 pulses; release in the green zone; try overcharging once to see the goo
 - [ ] Lightning hits the pad, the creature appears there and in the reveal panel
 - [ ] Keep it: it walks over and follows you, bouncing when you move
 - [ ] Creature Log shows it; undiscovered ones are silhouettes
@@ -65,6 +68,6 @@ Names must match exactly (scripts find each other by name).
 ## Known prototype shortcuts (fix before launch)
 
 - The server trusts the mini-game scores the client sends (it clamps them and enforces a minimum time). Move score checking to the server before real launch.
-- No sounds yet. Add sound IDs from the Creator Store for sparks, locks, the reveal, and coins.
+- Sounds are Roblox Studio's built-in ones (set in `Config.Sounds`). Swap for Creator Store sounds for better quality.
 - Creature models are simple blocks; replace with Blender or Studio models.
 - No game passes or developer products yet. See the Monetization section of the design doc.

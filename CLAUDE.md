@@ -10,7 +10,13 @@ Full design doc (source of truth for game design): https://claude.ai/artifact/EV
 ## Current phase
 
 Phase 1 prototype: grey-box lab, DNA Splicer + Spark Starter mini-games, 4 ingredients, 10 creatures.
-Goal of this phase: find out whether repeating experiments is fun. Tune numbers before adding features.
+Mini-games are v2 (Splicer = timing + combos + golden genes; Spark = 3 pulses + overcharge) with sounds.
+
+Decided next (see design doc): players will BOTH discover the 10 species AND build their own creatures in an
+Assembly Bay (Spore-like, but original): experiments brew body parts, parts snap onto attach points,
+colour with the Bio-Gel Mixer, Spark Starter brings it to life with a stability score. Creations are
+saved as small data (parts + colours + name + designer) so they can be traded; "Designed by" stays forever.
+Snap-on parts only (no free sculpting) for mobile + moderation; names go through TextService filtering.
 
 ## Project layout (Rojo, see default.project.json)
 
@@ -23,7 +29,8 @@ Goal of this phase: find out whether repeating experiments is fun. Tune numbers 
   - `PlayerData.luau`: DataStore load/save (store `CreatureLab_v1`)
 - `src/client/` → StarterPlayerScripts.Client
   - `Main.client.luau`: HUD, panels (picker, reveal, log, shop, my creatures), experiment flow
-  - `UI.luau`: UI helpers (panels, buttons, toasts, viewports)
+  - `UI.luau`: UI helpers (panels, buttons, toasts, viewports) + juice (popText, burst, shake)
+  - `Sfx.luau`: plays sounds listed in `Config.Sounds` (built-in Studio sounds for now)
   - `Minigames/`: one module per mini-game, each `Run(screenGui, ...) -> score 0-100`
 
 ## Rules
@@ -44,4 +51,4 @@ and test pure logic (Config) in the `luau` runtime with stubbed Color3/Vector3.
 ## Known shortcuts to fix before launch
 
 - Server trusts client mini-game scores (clamped + minimum time).
-- No sounds; creatures are placeholder blocks; no game passes / developer products yet.
+- Sounds are Studio built-ins (swap for Creator Store ones); creatures are placeholder blocks; no game passes / developer products yet.

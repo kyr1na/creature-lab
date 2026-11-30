@@ -3,10 +3,17 @@
 -- the game still runs with fresh data each time and prints a warning.
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local PlayerData = {}
+
+-- Every stored creature gets a permanent id, so trades can point at exactly one creature
+-- even if the list is re-ordered.
+function PlayerData.NewUid(): string
+	return HttpService:GenerateGUID(false)
+end
 
 local STORE_NAME = "CreatureLab_v1"
 local store: DataStore? = nil
@@ -52,6 +59,9 @@ local function reconcile(data)
 		if data.ingredients[id] == nil then
 			data.ingredients[id] = 0
 		end
+	end
+	for _, entry in ipairs(data.creatures) do
+		entry.uid = entry.uid or PlayerData.NewUid() -- creatures saved before trading existed
 	end
 	-- everyone gets the starter parts (also covers players from before the Assembly Bay)
 	for _, key in ipairs(Config.StarterParts) do

@@ -57,6 +57,17 @@ Config.Gathering = {
 	Chip = { seconds = 3, taps = 10 }, -- tap this many times before time runs out
 }
 
+---------------------------------------------------------------------------
+-- Trading (creatures + ingredients between players; no coins, to keep it fair and safe)
+---------------------------------------------------------------------------
+Config.Trading = {
+	maxCreatures = 6, -- per side
+	maxIngredient = 50, -- per ingredient per side
+	countdownSeconds = 3, -- after both accept; any change cancels it
+	requestSeconds = 20, -- how long a trade request stays open
+	requestCooldown = 4, -- seconds between requests from one player
+}
+
 -- Each ingredient also gives body parts a style + material in the Assembly Bay
 Config.StyleMaterials = {
 	Goo = Enum.Material.SmoothPlastic,

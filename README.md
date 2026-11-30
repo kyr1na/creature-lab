@@ -18,6 +18,8 @@ The scripts build the entire lab themselves, so you start from an empty Baseplat
   to life with the Spark Starter. Less stable designs are harder to spark. Your name stays on it as the designer.
 - **Gathering Grounds** (out the lab's open front): 12 spots (slime puddles, spark crystals, fluff bushes,
   frost rocks), each with a quick micro-game. Spots refill after 75 seconds; some come back RARE (gold glow, 3x)
+- **Trading:** press **Trade** (top right), pick a player, and swap creatures and ingredients. Any change
+  un-accepts both sides, both must accept, then a 3-second countdown before the swap. Designer credit stays.
 - Ingredient icons drawn in code (set `image` in `Config.Ingredients` to use uploaded images instead)
 - **Creature Log** with silhouettes of the ones you haven't found
 - Lab Coins, ingredient shop, leaderboard (Coins / Found), and a plaza board listing the server's latest discoveries
@@ -45,11 +47,13 @@ Or create these in Studio's Explorer and paste each file's contents in:
 | ServerScriptService → `Server` | ModuleScript `WorldBuilder` | `src/server/WorldBuilder.luau` |
 | ServerScriptService → `Server` | ModuleScript `PlayerData` | `src/server/PlayerData.luau` |
 | ServerScriptService → `Server` | ModuleScript `Gathering` | `src/server/Gathering.luau` |
+| ServerScriptService → `Server` | ModuleScript `Trading` | `src/server/Trading.luau` |
 | StarterPlayer → StarterPlayerScripts → Folder `Client` | LocalScript `Main` | `src/client/Main.client.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `UI` | `src/client/UI.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `Sfx` | `src/client/Sfx.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `IngredientIcon` | `src/client/IngredientIcon.luau` |
 | StarterPlayerScripts → `Client` | ModuleScript `AssemblyBay` | `src/client/AssemblyBay.luau` |
+| StarterPlayerScripts → `Client` | ModuleScript `Trade` | `src/client/Trade.luau` |
 | StarterPlayerScripts → `Client` → Folder `Minigames` | ModuleScript `DnaSplicer` | `src/client/Minigames/DnaSplicer.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `SparkStarter` | `src/client/Minigames/SparkStarter.luau` |
 | StarterPlayerScripts → `Client` → `Minigames` | ModuleScript `Gather` | `src/client/Minigames/Gather.luau` |
@@ -71,6 +75,10 @@ Names must match exactly (scripts find each other by name).
 - [ ] Walk out the front of the lab to the Gathering Grounds and try all four spot types
 - [ ] The HUD counter bounces when you gather; used spots fade and come back after 75s
 - [ ] Find a gold-glowing RARE spot (2 start rare) for 3x ingredients + coins
+- [ ] Trading needs 2 players: **Test → Clients and Servers → 2 Players → Start**
+- [ ] Player 1: Trade → Request; Player 2: Accept on the card that appears on the right
+- [ ] Add creatures and ingredients on both sides; any change clears both ACCEPTED badges
+- [ ] Both accept, then a 3-second countdown; creatures swap and followers update; "by [name]" stays on creations
 - [ ] Run out of an ingredient, then buy more at the Supply Shelf
 - [ ] Test on phone size: Studio **Test → Device** emulator
 - [ ] Test with 2 players: **Test → Clients and Servers → 2 Players**
@@ -90,4 +98,5 @@ Names must match exactly (scripts find each other by name).
 - The server trusts the mini-game scores the client sends (it clamps them and enforces a minimum time). Move score checking to the server before real launch.
 - Sounds are Roblox Studio's built-in ones (set in `Config.Sounds`). Swap for Creator Store sounds for better quality.
 - Creature models are simple blocks; replace with Blender or Studio models.
+- Saving has no session locking yet, so trades could in theory be duplicated by joining two servers at once.
 - No game passes or developer products yet. See the Monetization section of the design doc.

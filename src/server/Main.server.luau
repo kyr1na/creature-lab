@@ -28,6 +28,7 @@ local Creations = require(Shared:WaitForChild("Creations"))
 local WorldBuilder = require(script.Parent:WaitForChild("WorldBuilder"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local Gathering = require(script.Parent:WaitForChild("Gathering"))
+local Trading = require(script.Parent:WaitForChild("Trading"))
 
 local world = WorldBuilder.Build()
 
@@ -59,6 +60,10 @@ local StartCreation = remote("RemoteFunction", "StartCreation")
 local FinishCreation = remote("RemoteFunction", "FinishCreation")
 local OpenGather = remote("RemoteEvent", "OpenGather") -- server -> client: sessionId, kind, rare
 local FinishGather = remote("RemoteFunction", "FinishGather")
+local TradeEvent = remote("RemoteEvent", "TradeEvent") -- server -> client: "Request" | "Open" | "Update" | "Closed"
+local RequestTrade = remote("RemoteFunction", "RequestTrade")
+local RespondTrade = remote("RemoteFunction", "RespondTrade")
+local TradeAction = remote("RemoteFunction", "TradeAction")
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -398,7 +403,7 @@ ResolveCreature.OnServerInvoke = function(player, sessionId, action)
 		if #data.creatures >= Config.MaxStorage then
 			return false, "Storage full! Sell this one or sell an old creature."
 		end
-		table.insert(data.creatures, { id = result.creatureId, shiny = result.shiny, quirk = result.quirk })
+		table.insert(data.creatures, { uid = PlayerData.NewUid(), id = result.creatureId, shiny = result.shiny, quirk = result.quirk })
 		data.active = #data.creatures
 		local model = session.padModel
 		session.padModel = nil
@@ -520,6 +525,7 @@ FinishCreation.OnServerInvoke = function(player, sessionId, scores)
 	local spark = math.clamp(tonumber(scores.spark) or 0, 0, 100)
 	local quirk = spark < Config.Assembly.quirkBelowSpark
 	local entry = {
+		uid = PlayerData.NewUid(),
 		design = session.design,
 		quirk = quirk,
 		designerId = player.UserId,
@@ -574,6 +580,20 @@ Gathering.Init({
 	postToBoard = postToBoard,
 })
 
+Trading.Init({
+	PlayerData = PlayerData,
+	pushState = pushState,
+	spawnFollower = function(player)
+		spawnFollower(player)
+	end,
+	postToBoard = postToBoard,
+	Announce = Announce,
+	RequestTrade = RequestTrade,
+	RespondTrade = RespondTrade,
+	TradeAction = TradeAction,
+	TradeEvent = TradeEvent,
+})
+
 ---------------------------------------------------------------------------
 -- Players
 ---------------------------------------------------------------------------
@@ -613,6 +633,7 @@ Players.PlayerRemoving:Connect(function(player)
 	cancelSession(player)
 	clearFollower(player)
 	Gathering.PlayerRemoving(player)
+	Trading.PlayerRemoving(player)
 	PlayerData.Release(player)
 	lastCall[player] = nil
 end)

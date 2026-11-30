@@ -12,6 +12,7 @@ local UI = require(script.Parent:WaitForChild("UI"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local IngredientIcon = require(script.Parent:WaitForChild("IngredientIcon"))
 local AssemblyBay = require(script.Parent:WaitForChild("AssemblyBay"))
+local Trade = require(script.Parent:WaitForChild("Trade"))
 local DnaSplicer = require(script.Parent:WaitForChild("Minigames"):WaitForChild("DnaSplicer"))
 local SparkStarter = require(script.Parent:WaitForChild("Minigames"):WaitForChild("SparkStarter"))
 local Gather = require(script.Parent:WaitForChild("Minigames"):WaitForChild("Gather"))
@@ -91,13 +92,14 @@ local menu = UI.new("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -12, 0, 60),
-	Size = UDim2.fromOffset(170, 110),
+	Size = UDim2.fromOffset(170, 170),
 	Parent = screenGui,
 }, {
 	UI.new("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 })
 local logButton = UI.button(menu, "Creature Log", UI.Colors.Green, { Size = UDim2.fromOffset(170, 48) })
 local myButton = UI.button(menu, "My Creatures", UI.Colors.Blue, { Size = UDim2.fromOffset(170, 48) })
+local tradeButton = UI.button(menu, "Trade", UI.Colors.Yellow, { Size = UDim2.fromOffset(170, 48) })
 
 local lastCounts = {}
 local function refreshHud()
@@ -723,3 +725,16 @@ end)
 myButton.Activated:Connect(function()
 	open(openMyCreatures)
 end)
+tradeButton.Activated:Connect(function()
+	open(Trade.OpenPlayerList)
+end)
+
+Trade.Init(screenGui, {
+	getState = function()
+		return state
+	end,
+	isBusy = function()
+		return busy
+	end,
+	open = open,
+})
